@@ -26,6 +26,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -33,7 +34,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-/** The game in a window of its own. The page comes out of the app itself, and nothing the page asks for ever goes to the internet. Only Update.java does, to GitHub. */
+/** The game in a window of its own. The page comes out of the app itself, and nothing the page asks for ever goes to the internet. Only Update.java does, to GitHub, and in the version for Google Play nothing does. */
 public class Desk extends Activity {
     static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";           // Google keeps this address free for pages that live inside an app
     static final String CSP = "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
@@ -47,7 +48,7 @@ public class Desk extends Activity {
     Update update;
 
     @Override protected void onCreate(Bundle old) {
-        super.onCreate(old);
+        super.onCreate(old); if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         PackageInfo w = WebView.getCurrentWebViewPackage(); int v = 0;
         try { v = Integer.parseInt(w.versionName.split("\\.")[0]); } catch (RuntimeException e) { Log.w("Patchbay", "WebView version unknown"); }
         if (w == null || v > 0 && v < OLDEST) {
@@ -77,7 +78,8 @@ public class Desk extends Activity {
     @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }                         // the page hears it's hidden, and saves
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
     @Override protected void onDestroy() { if (update != null) update.close(); if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
-    @Override public void onBackPressed() { if (web == null) { finish(); return; } web.evaluateJavascript("!!(window.patchbayBack && patchbayBack())", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
+    @Override public void onBackPressed() { back(); }                                                                // Android 12 and older
+    void back() { if (web == null) { finish(); return; } web.evaluateJavascript("!!(window.patchbayBack && patchbayBack())", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
 
     class Files extends WebViewClient {
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -101,6 +103,7 @@ public class Desk extends Activity {
     }
 
     class Page {                                                                                                    // what the page can ask the app. It can't say where an update comes from
+        @JavascriptInterface public boolean updates() { return Update.CAN; }
         @JavascriptInterface public String version() { return update.mine(); }
         @JavascriptInterface public void look() { update.look(); }
         @JavascriptInterface public void update() { update.start(); }

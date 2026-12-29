@@ -61,6 +61,8 @@ There's an app with the whole game inside: [the newest `…-android` release](ht
 
 It's a small shell of our own around `site/`, in `android/`, without other people's libraries. GitHub builds it and tries it on a pretend phone, in flight mode and updating itself, and only then makes the release.
 
+[Privacy](PRIVACY.md): the app collects nothing. There's also a build that follows [Google Play's rules](android/PLAY.md), although it isn't in the shop.
+
 ### Let other people in, with an invite code
 
 On its own, anybody who can reach the server can play, which is meant for at home. Want to share it over the internet? Put it behind something that gives it https (a tunnel or a reverse proxy) and tell it its address:

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The whole game is inside. Internet and installing are only for its own updates: Update.java. -->
+<!-- The whole game is inside. Internet and installing are only for its own updates (src-github/). The version for Google Play has neither: build.sh takes those two lines out. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="uk.semaj.patchbay">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <application android:usesCleartextTraffic="false" android:label="Patchbay" android:icon="@mipmap/icon" android:theme="@style/Desk" android:allowBackup="true" android:appCategory="game" android:hardwareAccelerated="true">
+    <application android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="true" android:label="Patchbay" android:icon="@mipmap/icon" android:theme="@style/Desk" android:allowBackup="true" android:appCategory="game" android:hardwareAccelerated="true">
         <activity android:name=".Desk" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode|fontScale|layoutDirection|locale|colorMode">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>

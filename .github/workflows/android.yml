@@ -16,31 +16,42 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - run: test -e "$ANDROID_HOME/platforms/android-35/android.jar" || yes 2> /dev/null | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' > /dev/null
+      - run: test -e "$ANDROID_HOME/platforms/android-36/android.jar" || yes 2> /dev/null | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' > /dev/null
       - run: bash android/build.sh
+        env: { KEY: '${{ secrets.APK_KEY }}' }
+      - name: The one for Google Play
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $RUNNER_TEMP/bundletool.jar" | sha256sum -c -
+          BUNDLETOOL=$RUNNER_TEMP/bundletool.jar bash android/build.sh play
         env: { KEY: '${{ secrets.APK_KEY }}' }
       - name: Two to try updating with, signed with a throwaway key
         run: |
           export KEY=$(openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=Try -keyout - -out "$RUNNER_TEMP/try.pem" 2> /dev/null) CERT=$RUNNER_TEMP/try.pem FEED=http://10.0.2.2:8123/
           AS=0.0.1 OUT=try-old.apk bash android/build.sh; AS=99.0 OUT=try-new.apk bash android/build.sh
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: 'android/patchbay-*.apk', if-no-files-found: error }
+        with: { name: apk, path: "android/patchbay-*.apk\n!android/*-play.apk", if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: google-play, path: 'android/patchbay-*-play.*', if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         with: { name: try, path: 'android/try-*.apk', if-no-files-found: error, retention-days: 3 }
   offline:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ which: apk, android: 35 }, { which: apk, android: 36 }, { which: google-play, android: 36 }] }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - uses: actions/download-artifact@v4
-        with: { name: apk }
-      - run: bash android/phone.sh
+        with: { name: '${{ matrix.which }}' }
+      - run: bash android/phone.sh ${{ matrix.android }}
       - run: pip install -q websocket-client && python test/app.py patchbay-*.apk
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: pictures-offline, path: out-app/ }
+        with: { name: 'pictures-${{ matrix.which }}-${{ matrix.android }}', path: out-app/ }
   update:
     needs: build
     runs-on: ubuntu-latest
@@ -78,7 +89,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - run: test -e "$ANDROID_HOME/platforms/android-35/android.jar" || yes 2> /dev/null | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' > /dev/null
+      - run: test -e "$ANDROID_HOME/platforms/android-36/android.jar" || yes 2> /dev/null | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' > /dev/null
       - run: AS=0.0.1 OUT=before.apk bash android/build.sh
         env: { KEY: '${{ secrets.APK_KEY }}' }
       - run: bash android/phone.sh

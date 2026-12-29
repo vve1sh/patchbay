@@ -1,7 +1,7 @@
 """the Android app on a (pretend) phone in flight mode: python test/app.py patchbay.apk. Needs adb with one device, and websocket-client. A Google APIs image lets us look inside the page"""
 from phone import *
 print(adb('install', '-r', sys.argv[1]).strip()[-200:]); adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'); adb('logcat', '-c'); time.sleep(3)
-perms = re.search(r'requested permissions:(.*?)(install permissions|runtime permissions|User 0)', adb('shell', 'dumpsys', 'package', APP), re.S); P = set(re.findall(r'android\.permission\.(\w+)', perms.group(1) if perms else '')); ck('only asks for what an update needs', P == {'INTERNET', 'REQUEST_INSTALL_PACKAGES'}, P)
+perms = re.search(r'requested permissions:(.*?)(install permissions|runtime permissions|User 0)', adb('shell', 'dumpsys', 'package', APP), re.S); P = set(re.findall(r'android\.permission\.(\w+)', perms.group(1) if perms else '')); PLAY = '-play' in sys.argv[1]; ck('asks for nothing at all' if PLAY else 'only asks for what an update needs', P == (set() if PLAY else {'INTERNET', 'REQUEST_INSTALL_PACKAGES'}), P)
 p = start(); print('     WebView', p.js('navigator.userAgent.match(/Chrome\\/[0-9.]+/)[0]'), p.js('innerWidth+"x"+innerHeight+" x"+devicePixelRatio'))
 ck('the game is there, without internet', p.js('!!pb.ui.g') and not p.js('pb.save.isOnline()')); ck('the letters came along', p.wait('document.fonts.check("14px Figtree")&&[...document.fonts].some(f=>f.status==="loaded")'))
 ck('the guide says hello', p.wait('!!document.querySelector(".tcard")')); time.sleep(1); shot('1-guide'); adb('shell', 'input', 'keyevent', 'BACK'); ck('back closes the guide, and stays in the game', p.wait('!document.querySelector(".tcard")') and top() == APP, top())
@@ -15,5 +15,7 @@ for _ in range(3):
     if top() == APP: adb('shell', 'input', 'keyevent', 'BACK'); time.sleep(1.5)
 ck('back with nothing open leaves the app', top() != APP, top()); time.sleep(4); adb('shell', 'am', 'force-stop', APP); time.sleep(2)
 p = start(); ck('closed for good and opened again: the game is still there', p.js('pb.ui.g.N.size') == 4 and p.js('pb.ui.g.L.length') == 4, [p.js('pb.ui.g.N.size'), p.js('pb.ui.g.L.length')]); time.sleep(2); shot('7-again')
-p.js('pb.panel("set",1);1'); time.sleep(5); ck('no internet: says so, and nothing else', p.js('(()=>{const b=[...document.querySelectorAll("#panel button")].find(b=>/Look|Try again/.test(b.innerText));b?.click();return !!b})()') and p.wait('document.querySelector("#panel").innerText.includes("reach GitHub")', 40), p.js('document.querySelector("#panel").innerText.slice(0,900)')); shot('8-no-internet')
+p.js('pb.panel("set",1);1'); time.sleep(1)
+if PLAY: a = p.js('document.querySelector("#panel").innerText'); ck('no word about updating', 'New version' not in a and 'Update' not in a and p.js('PatchbayApp.updates()') is False); ck('the privacy policy is there', p.js('!!document.querySelector("#panel a[href$=\'PRIVACY.md\']")'))
+else: ck('no internet: says so, and nothing else', p.js('(()=>{const b=[...document.querySelectorAll("#panel button")].find(b=>/Look|Try again/.test(b.innerText));b?.click();return !!b})()') and p.wait('document.querySelector("#panel").innerText.includes("reach GitHub")', 40), p.js('document.querySelector("#panel").innerText.slice(0,900)')); shot('8-no-internet')
 errors(); done()

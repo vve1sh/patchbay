@@ -4,4 +4,5 @@ data/
 home/home.json
 test/page/out/
 android/*.apk
+android/*.aab
 out-app/

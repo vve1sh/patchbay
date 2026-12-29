@@ -27,6 +27,7 @@ import org.json.JSONObject;
 
 /** A newer version, straight from the releases on GitHub. Android itself refuses anything that isn't signed with the same key as this app, and always asks the person first. */
 class Update {
+    static final boolean CAN = true;
     static final String FEED = "https://api.github.com/repos/vve1sh/patchbay/releases?per_page=30", FILES = "https://github.com/vve1sh/patchbay/releases/download/", KIND = "-android", DONE = "uk.semaj.patchbay.UPDATE";
     static final long BIGGEST = 60_000_000;
     final Activity app; final Consumer<String> tell; final ExecutorService hands = Executors.newSingleThreadExecutor();
