@@ -63,7 +63,8 @@ gb.addEventListener('click', e => { const s = ui.g.s; if (e.target.closest('.gx'
 function goal() {
   const g = ui.g, s = g.s; let i = s.goal || 0; const past = i => { let c = 0; for (let j = i + 1; j < GOAL.length && c < 3; j++) if (GOAL[j][2](g)) c++; return c > 2; }; while (i < GOAL.length && (GOAL[i][2](g) || i > 6 && past(i))) { i++; if (i > (s.goal || 0) && gi >= 0) { gb.classList.remove('done'); void gb.offsetWidth; gb.classList.add('done'); } } s.goal = i;
   if (i !== gi) { gi = i; const o = GOAL[i]; gb.hidden = !o; if (o) { cls(gb, 'small', s.set.goal); wide = wide && i < 10; cls(gb, 'open', wide ?? i < 10); gb.innerHTML = s.set.goal ? `<button class="gs" aria-label="Show the next step">${ico('flagCheckered')}</button>` : `<div class="gt"><small>Next step</small><button class="gx" aria-label="Make this smaller">${ico('chevronLeft')}</button></div><b>${esc(o[0])}</b>${o[1] ? `<p>${esc(words(o[1]))}</p>` : ''}<div class="gp" hidden><i><b></b></i><span></span></div>`; } }
-  const o = part(i), w = o && costs(o); saving(w); hint(o, w);
+  const o = part(i); g.want = o?.buy && UP[o.buy] ? o.buy : ''; const w = o && costs(o); saving(w); hint(o, w);        // what the step names is always for sale, also before its time
+  const t = gb.querySelector(':scope > b'); if (t && GOAL[i]) { const [name, text] = GOAL[i], poor = w && w[0] === 'money' && o.buy && g.have('money') < w[1]; put(t, poor ? name.replace(/^(Buy|Get|Build) /, 'Save up for ') : name); const p = $('p', gb); if (p) put(p, words(text) + (poor && w[1] > 2e4 ? ' Cheaper upgrades help you get there.' : '')); }
 }
 const first = (t, f) => { for (const n of ui.g.N.values()) if (n.t === t && (!f || f(n))) return n; };
 // research may first need something else: the nearest thing you can learn now

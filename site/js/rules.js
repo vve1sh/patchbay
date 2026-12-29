@@ -80,7 +80,7 @@ export const rules = {
 
   // ----- buying -----
   upCost(g, u) { const l = g.s.up[u.id] || 0; return u.base * u.grow ** l * g.k.cost; },
-  upSeen(g, u) { const s = g.s; if (s.up[u.id]) return true; if (u.prem && u.prem !== 'text') return this.known(g, 'dl_' + u.prem) || this.known(g, 'gen_' + u.prem); if (u.after) return !!s.up[u.after]; if (u.need) return !!u.need(g); return (s.tot.money || 0) >= (u.see || 0); },
+  upSeen(g, u) { const s = g.s; if (s.up[u.id] || g.want === u.id) return true; if (u.prem && u.prem !== 'text') return this.known(g, 'dl_' + u.prem) || this.known(g, 'gen_' + u.prem); if (u.after) return !!s.up[u.after]; if (u.need) return !!u.need(g); return (s.tot.money || 0) >= (u.see || 0); },
   buyUp(g, id, many = 1) { const u = UP[id]; let c = 0; while (c < many && (g.s.up[id] || 0) < u.max && this.upSeen(g, u) && g.pay('money', this.upCost(g, u))) { g.s.up[id] = (g.s.up[id] || 0) + 1; c++; } if (c) this.after(g, u); return c; },
   rsCost(g, r) { return r.c * r.grow ** (g.s.rs[r.id] || 0); },
   rsOpen(g, r) { return r.need.every(n => g.s.rs[n]); },
