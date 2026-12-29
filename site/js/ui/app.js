@@ -22,5 +22,5 @@ function row() {
   const b = el(`<div><h3>This app</h3><div class="opt"><div><b>New version</b><small></small></div><button class="b"></button></div><div class="opt"><div><b>Tell me when there's one</b><small>Asks GitHub now and then. Nothing about you goes along</small></div><div class="seg"><button data-v="1">On</button><button data-v="0">Off</button></div></div></div>`), [r, s] = b.querySelectorAll('.opt'), show = () => s.querySelectorAll('button').forEach(x => x.classList.toggle('on', (x.dataset.v === '0') === off()));
   $('button', r).onclick = () => next && st.k !== 'none' ? update() : look(true); s.onclick = e => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) { localStorage.setItem(KEY, v); show(); } }; show(); rows.push(r); draw(); return b;
 }
-export const app = A ? { row, look, update } : null;
+export const app = A ? { row, look, update, waiting: () => !!next } : null;
 if (A) { window.patchbayNews = news; const now = () => { if (!off() && !document.hidden) look(false); }; setTimeout(now, 6000); setInterval(now, 6 * 3600e3); }

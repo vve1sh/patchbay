@@ -18,7 +18,11 @@ def wait(c, s=8):
     return False
 def fill(q, v): t.js(f'(()=>{{const i=document.querySelector({json.dumps(q)});i.value={json.dumps(v)};i.dispatchEvent(new Event("input",{{bubbles:true}}))}})()')
 try:
-    time.sleep(.6); t.go(W, 1); ck('the door', txt('h1') == 'Patchbay' and 'Sam sees your first name' in txt('#note')); t.shot('door1.png'); whole('the door', (390, 800), (1280, 900)); fill('#code', 'AAAA-BBBB-CCCC'); t.js('document.querySelector("#go").click()'); ck('wrong code', wait('document.querySelector("#say").innerText.includes("doesn\'t work")'))
+    import urllib.request
+    for _ in range(100):                                                         # the server may need a moment
+        try: urllib.request.urlopen(W + '/health', timeout=2); break
+        except OSError: time.sleep(.1)
+    t.go(W, 1); ck('the door', txt('h1') == 'Patchbay' and 'Sam sees your first name' in txt('#note')); t.shot('door1.png'); whole('the door', (390, 800), (1280, 900)); fill('#code', 'AAAA-BBBB-CCCC'); t.js('document.querySelector("#go").click()'); ck('wrong code', wait('document.querySelector("#say").innerText.includes("doesn\'t work")'))
     t.go('about:blank', .2); t.go(W + '/#' + code, 1); ck('the link fills it in, and cleans up after itself', J('[document.querySelector("#code").value,location.hash]') == [code, '']); t.js('document.querySelector("#go").click()'); ck('asks for a first name', wait('!document.querySelector("#two").hidden')); time.sleep(.6); t.shot('door2.png'); fill('#name', 'Kim'); t.js('document.querySelector("#go").click()')
     ck('in the game', wait('!!window.pb', 12)); time.sleep(1.4); ck('guide says hello', txt('.tcard h3') == 'Welcome, Kim'); t.shot('door3.png'); t.key('Escape') if hasattr(t, 'key') else t.js('document.querySelector(".tcard [data-a=end]").click()')
     t.js('(()=>{const g=pb.ui.g,D=pb.desk;D.putDown("net",0,0);D.putDown("dl_text",300,0);D.putDown("uploader",600,0);g.link(1,0,2,0);pb.save.keep(1)})()'); time.sleep(.8); ck('saved for this player', db.q("select count(*) n from modules where player != 'home'")[0]['n'] == 3 and any(os.path.exists(os.path.join(d, 'players', x, 'game1.json')) for x in os.listdir(os.path.join(d, 'players')))); ck('saved under their own name in the browser', J('Object.keys(localStorage).filter(k=>/^patchbay-\\w{10}-game1$/.test(k)).length') == 1); ck('no numbers from a home', not J('!!pb.ui.g.s.home') and not J('pb.rules.upSeen(pb.ui.g,{id:"home",need:g=>!!g.s.home})'))

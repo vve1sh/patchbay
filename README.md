@@ -9,7 +9,7 @@ It starts with four modules and ends with restarting the universe.
 
 ![A desk halfway through the game, with files moving along the cables](docs/desk.webp)
 
-[What it is](#what-it-is) · [Run it yourself](#run-it-yourself) · [New in 0.3](#new-in-03) · [How it's made](#how-its-made)
+[What it is](#what-it-is) · [Run it yourself](#run-it-yourself) · [New in 0.4](#new-in-04) · [How it's made](#how-its-made)
 
 </div>
 
@@ -53,13 +53,13 @@ Or with Docker: `docker compose up -d`.
 
 ### On an Android phone, without internet
 
-Every [release](https://github.com/vve1sh/patchbay/releases) has a `patchbay-….apk` with the whole game inside. Open it on the phone, and allow your browser or files app to install it when Android asks.
+There's an app with the whole game inside: [the newest `…-android` release](https://github.com/vve1sh/patchbay/releases). Open the `.apk` on your phone, and allow the install when Android asks. Android 8 or newer.
 
-- It asks for **no permissions, not even internet**, so it can't send anything anywhere.
-- The game is saved in the app. Settings, Save to a file, now and then: that's also how you move it to a new phone or to the browser. Taking the app off the phone takes the saved games along.
-- Android 8 or newer, with an up-to-date Android System WebView.
+- **It works without internet.** The game itself never goes online.
+- **It tells you about a new version** and puts it on from inside the game. For that, and only that, it asks GitHub now and then. Settings, This app, switches it off. Android always asks you first, and refuses anything that isn't signed with the same key.
+- **The game is saved in the app.** Settings, Save to a file, now and then: that's also how you move it to a new phone or to the browser. Taking the app off the phone takes the saved games along.
 
-It's a small shell of our own around `site/`, in `android/`. GitHub builds it, tries it on a pretend phone in flight mode, and only then adds it to the release.
+It's a small shell of our own around `site/`, in `android/`, without other people's libraries. GitHub builds it and tries it on a pretend phone, in flight mode and updating itself, and only then makes the release.
 
 ### Let other people in, with an invite code
 
@@ -77,9 +77,14 @@ python server.py admin        # choose the admin password
 
 The server decides who's outside by the address and by the headers a tunnel or proxy adds (`X-Forwarded-For`, `CF-Connecting-IP` and so on). Use a proxy that sets them.
 
-## New in 0.3
+## New in 0.4
 
-**0.3.2:** the next step never asks for something that isn't for sale yet. It says "Save up for…", with the price and how far you are. And there's an Android app that works without internet.
+- **An Android app** that works without internet, and updates itself from inside the game when you say yes.
+- **The next step never asks for something you can't get yet.** Whatever it names is always in Upgrades with its price, and until you can afford it, it says "Save up for…" with how far you are.
+- **Questions fit on a phone.** "Start this game over?" and the others used to run off the right side.
+- **Turn your phone, or unfold it,** and you keep looking at the same modules.
+
+## New in 0.3
 
 **0.3.1:** nothing on a module is ever cut off any more. A line that doesn't fit gets a touch smaller, then a shorter name, and then the least important number steps aside. A test tries it on every module with the longest numbers there are.
 

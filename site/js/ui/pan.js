@@ -3,6 +3,7 @@ import { clamp } from './dom.js';
 export class Pan {
   constructor(el, o) {
     this.el = el; this.o = { min: .15, max: 1.75, ...o }; this.v = { x: 0, y: 0, z: 1 }; this.to = null; this.P = new Map(); this.busy = new Map(); this.act = null; this.moved = false; this.glide = null; this.at = { x: innerWidth / 2, y: innerHeight / 2 };
+    let w = innerWidth, h = innerHeight; addEventListener('resize', () => { const a = innerWidth - w, b = innerHeight - h; h = innerHeight; if (!a) return; w = innerWidth; this.to = this.trip = this.glide = null; this.set(this.v.x + a / 2, this.v.y + b / 2, this.v.z); });      // a phone turned round or folded open: what was in the middle stays there. Only the height: that's the keyboard
     el.addEventListener('pointerdown', e => this.down(e)); el.addEventListener('pointermove', e => this.move(e)); el.addEventListener('pointerup', e => this.up(e)); el.addEventListener('pointercancel', e => this.up(e, true)); el.addEventListener('lostpointercapture', e => { if (e.target === el && this.P.has(e.pointerId)) this.up(e, true); });
     el.addEventListener('wheel', e => this.wheel(e), { passive: false }); el.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
   }
