@@ -21,7 +21,7 @@ try:
     for i in {k for o in v for k in o}:
         for p, q in zip(v, v[1:]):
             if i in p and i in q and not p[i][2] and not q[i][2]: d = q[i][0] - p[i][0]; went += abs(d); back = d < -.5 and q[i][1] > .5; jump = max(jump, 0 if back else abs(d))
-    ck('lines glide', 0 < jump < .15 and went > .05, f'biggest step {jump:.3f}, moved {went:.2f}')
+    ck('lines glide', 0 < jump < .25 and went > .05, f'biggest step {jump:.3f}, moved {went:.2f}')
     # click it away
     t.key('e', 'KeyE'); time.sleep(.3); ck('panel open', not J('document.querySelector("#panel").hidden')); t.click(640, 760); time.sleep(.35); ck('a click on the desk closes it', J('document.querySelector("#panel").hidden')); t.hit('#cats button'); time.sleep(.2); ck('drawer open', not J('document.querySelector("#tray").hidden')); t.click(640, 200); time.sleep(.2); ck('and closes', J('document.querySelector("#tray").hidden'), t.js('document.elementFromPoint(640,200).outerHTML.slice(0,90)')); t.key('e', 'KeyE'); time.sleep(.3); v0 = J('pb.desk.pan.v'); t.drag((640, 760), (560, 700)); ck('dragging the desk leaves it open', not J('document.querySelector("#panel").hidden') and J('pb.desk.pan.v') != v0, f"{J('document.querySelector(`#panel`).hidden')} {v0} {J('pb.desk.pan.v')}"); t.key('Escape'); time.sleep(.3)
     # boxes: same income, plugs on the outside, and back

@@ -8,6 +8,6 @@ S = os.path.join(H, 'step14.json')
 if 'far' in sys.argv: T += [('beginner.py', 9510, 27, S), ('beginner_phone.py', 9511, 400, 880, 28, 'phone', S), ('beginner_phone.py', 9512, 884, 1000, 28, 'fold', S)]
 def one(t):
     a = time.time(); r = subprocess.run([sys.executable, os.path.join(H, t[0]), *map(str, t[1:])], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=200, env={**os.environ, 'PYTHONIOENCODING': 'utf-8'}); ok = 'all good' in r.stdout
-    print('ok  ' if ok else 'BAD ', *(os.path.basename(str(x)) for x in t), f'{time.time() - a:.0f} s', '' if ok else '\n' + (r.stdout[-1500:] + r.stderr[-1200:]), flush=True); return ok
+    print('ok  ' if ok else 'BAD ', *(os.path.basename(str(x)) for x in t), f'{time.time() - a:.0f} s', '' if ok else '\n' + '\n'.join(l for l in r.stdout.splitlines() if l.startswith('BAD')) + '\n' + (r.stdout[-700:] + r.stderr[-1200:]), flush=True); return ok
 with ThreadPoolExecutor(3) as p: bad = [t for t, ok in zip(T, p.map(one, T)) if not ok]
 print('all good' if not bad else f'{len(bad)} wrong'); sys.exit(bool(bad))
