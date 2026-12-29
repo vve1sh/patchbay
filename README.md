@@ -13,6 +13,11 @@ It starts with four modules and ends with restarting the universe.
 
 </div>
 
+> [!IMPORTANT]
+> **This is a fan-made game, based on [Upload Labs](https://store.steampowered.com/app/3606890/Upload_Labs/) by EnigmaDev Studios.** The idea, and the way it plays, come from them. All credit for that is theirs. Theirs is the original, it's free on Steam, and you should play it.
+>
+> Patchbay is an unofficial hobby project. It isn't made, approved or supported by EnigmaDev Studios, and there's nothing for sale in it. [More about that](#where-it-comes-from)
+
 ## What it is
 
 You have a desk and a lot of modules. Each one does one thing: grab a text, check it for viruses, send it out. You decide what goes where, with cables. A plug on the right gives, a plug on the left takes, and the shape and colour tell you what fits.
@@ -109,7 +114,11 @@ Plain JavaScript and plain Python. No framework, no build step, no packages.
 
 ## Where it comes from
 
-This kind of game was made popular by Upload Labs. Patchbay is its own take on it: own code, words, numbers, story and look. Nothing was copied from that game.
+Patchbay started because we enjoyed [Upload Labs](https://store.steampowered.com/app/3606890/Upload_Labs/) by EnigmaDev Studios so much that we wanted one of our own at home. The idea is theirs: a desk full of nodes, files that come in, get better and go out again, and a long climb from there. Patchbay follows it closely in places.
+
+What's in this repository was made for Patchbay: the code, the texts, the numbers, the drawings and the sounds. There are no files from Upload Labs in it. "Upload Labs" is their name, and it's only used here to say where the idea comes from.
+
+It's a hobby: free, no adverts, no donations. **Are you from EnigmaDev Studios, and is there something here you'd rather not see?** Open an issue and it gets sorted out.
 
 Icons: Material Design Icons by Pictogrammers (Apache 2.0). Letters: Figtree and Bricolage Grotesque (OFL). The licences are in `site/f/`.
 
