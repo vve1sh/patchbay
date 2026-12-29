@@ -83,6 +83,8 @@ The server decides who's outside by the address and by the headers a tunnel or p
 
 - **An Android app** that works without internet, and updates itself from inside the game when you say yes.
 - **The next step never asks for something you can't get yet.** Whatever it names is always in Upgrades with its price, and until you can afford it, it says "Save up for…" with how far you are.
+- **Forgotten a cable?** Pull cables out to put a switch in between, and the plugs that still need one get an orange ring. At the top left you see how many there are, and a press takes you to them one by one.
+- **Patch panel**, a new upgrade after the Network switch: a switch takes over all the cables in one press, and forgotten plugs get theirs back. Undo works on it.
 - **Questions fit on a phone.** "Start this game over?" and the others used to run off the right side.
 - **Turn your phone, or unfold it,** and you keep looking at the same modules.
 

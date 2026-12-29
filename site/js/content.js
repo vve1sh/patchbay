@@ -11,6 +11,7 @@ up('order', 'Order desk', 'clipboardText', 'People ask for files. Finished order
 up('rent', 'Number cruncher', 'calculatorVariant', 'Rents out clock speed you have left over.', 15e4, 1, 1, { gives: ['rent'], see: 6e4 });
 up('switch', 'Network switch', 'lan', 'Joins all your internet lines into one fast stream, a tenth faster for every extra line.', 1e6, 1, 1, { gives: ['switch'], see: 3e5 });
 up('cswitch', 'Processor switch', 'lan', 'Joins the cores of all your processors into one fast stream, a tenth faster for every extra processor.', 3e6, 1, 1, { gives: ['cswitch'], see: 1e6 });
+up('panel', 'Patch panel', 'connection', 'Moving cables by itself. A switch takes over all of them in one press, and forgotten plugs get theirs back.', 2.5e7, 1, 1, { after: 'switch' });
 up('vac', 'Vaccine lab', 'needle', 'Turns viruses into money, and into immunity: a bit more income for good.', 1.5e6, 1, 1, { gives: ['vaccine'], after: 'quar' });
 up('gpu', 'Graphics cards', 'expansionCardVariant', 'Digs for coins, and much more later. Comes with a pebble miner and a stall to sell them.', 2e6, 1, 1, { gives: ['gpu', 'mine_pebble', 'stall'], see: 4e5 });
 up('lab', 'Lab', 'microscope', 'Opens the research tree. Labs learn from any file.', 1e7, 1, 1, { gives: ['lab'], see: 2e6 });

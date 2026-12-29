@@ -16,6 +16,7 @@ import { frame as counted } from './me.js';
 import { tour, due } from './tour.js';
 import { panel, closePanel, openNow, tickPanel, applySet } from './panel.js';
 import './end.js';
+import './loose.js';
 import { all } from './view.js';
 import * as sound from './sound.js';
 
