@@ -4,7 +4,7 @@ import { fmt, BIG } from '../num.js';
 import { Pan } from './pan.js';
 import { route, near, bent } from './route.js';
 import { choose, lanes, simple, E as OUT } from './ways.js';
-import { build, update, motion, kname, WID } from './card.js';
+import { build, update, motion, kname, WID, refit } from './card.js';
 import { plan } from './tidy.js';
 import { TILE, HALF, GAP,  wideOf, heightOf, portAt, all, node, frontOf, inner, endOf, hidden, why, link, linksAt, stale, check, plugsFor } from './view.js';
 import { face, says } from './paint.js';
@@ -59,7 +59,7 @@ let messy = 0; function cull() {
   if (wait.length > 6) wait.sort((p, q) => off(p) - off(q)); more(touch.matches ? 3 : wait.length > 12 ? 6 : 4);
 }
 function more(c) {                                                             // coming closer: a handful of cards per frame, the rest stays painted for a moment
-  while (wait.length && c--) { const n = wait.shift(); if (node(n.i) !== n) continue; let k = cards.get(n.i); if (!k) { k = build(n); cards.set(n.i, k); if (n.fresh) { k.el.classList.add('born'); setTimeout(() => k.el.classList.remove('born'), 500); } cls(k.el, 'sel', sel.has(n.i)); world.append(k.el); } n.fresh = n.pop = 0; n.glide = null; k.see = true; k.el.style.display = ''; update(k, ui.g); moveTo(k); } faces = true;
+  while (wait.length && c--) { const n = wait.shift(); if (node(n.i) !== n) continue; let k = cards.get(n.i); if (!k) { k = build(n); cards.set(n.i, k); if (n.fresh) { k.el.classList.add('born'); setTimeout(() => k.el.classList.remove('born'), 500); } cls(k.el, 'sel', sel.has(n.i)); world.append(k.el); } n.fresh = n.pop = 0; n.glide = null; k.see = true; k.el.style.display = ''; update(k, ui.g); moveTo(k); } refit(); faces = true;
 }
 function paint() {
   faces = false; const c = cx[2], C = cv[2]; if (!far && !wait.length) { if (C.used) { C.used = 0; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, C.width, C.height); C.style.display = 'none'; } return; } if (!C.used) { C.used = 1; C.style.display = ''; }
@@ -76,6 +76,7 @@ export const cardOf = i => { const k = cards.get(frontOf(i)); return k?.see ? k 
 let lazy = 0; export function texts() {
   const g = ui.g; if (far || wait.length) { let s = 7; for (const n of all()) if (n.see) s = (s * 33 + (n.l || 0) * 4 + (n.off ? 2 : 0) + (says(n) ? 1 : 0)) % 4294967291; if (s !== looks) { looks = s; faces = true; } if (far) return; }
   let c = 0; for (const k of cards.values()) if (k.see) c++; cls(world, 'many', c > 16); if (c > 26 && lazy++ % 2) return; for (const k of cards.values()) if (k.see) { const h = k.h; update(k, g); if (k.h !== h) { k.n.h = k.h; dirty = true; } }
+  refit();
 }
 
 // ---- drawing: grid and cables on one sheet, what flows on another ----

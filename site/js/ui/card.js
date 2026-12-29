@@ -5,8 +5,9 @@ import { fmt, unit, times, pct, span, BIG } from '../num.js';
 import { BUILD } from '../m/code.js';
 import { room } from '../m/hack.js';
 import { ui, el, ico, put, putH, cls, css, esc, plugSvg, TIP, $, $$, clamp } from './dom.js';
+import { row, line, title, say, look, refit } from './fit.js';
 import { wideOf, heightOf, portAt, widgetH, rin, node, GAP } from './view.js';
-export { wideOf, heightOf, portAt };
+export { wideOf, heightOf, portAt, refit };
 
 export const NAMES = { file: 'Files', src: 'Code', arr: 'A list', map: 'An index', link: 'Torrents', cur: 'Anything you earn', coin: 'Coins', line: 'Line speed', blow: 'Strikes', item: 'Variables', var: 'Variables', neuron: 'Neurons', stock: 'Anything', skill: 'A skill', speed: 'Any speed', fluid: 'Anything that flows' };
 export const kname = p => p.n || T[p.k]?.n || NAMES[p.k] || p.k;
@@ -24,17 +25,18 @@ const rowOut = (n, p, x) => `<div class="row out" data-tt="plug:${n.i}:o:${x}">$
 
 export function build(n) {
   const d = n.d, c = CATS[d.cat].c, e = el(`<article class="card" data-i="${n.i}" style="--k:${c}"><header><span class="ci">${ico(d.i)}</span><span class="nm"><b>${esc(d.n)}</b><small></small></span><span class="lv"></span><button class="more nodrag" data-act="menu" aria-label="More for ${esc(d.n)}">${ico('dotsVertical')}</button>${bar(d) ? '<div class="bar"><u></u><i></i></div>' : ''}</header><div class="body"></div><i class="sheen"></i></article>`);
-  const k = { n, el: e, lv: $('.lv', e), nm: $('.nm b', e), why: $('.nm small', e), body: $('.body', e), barBox: $('.bar', e), bar: $('.bar i', e), old: $('.bar u', e), ph: n.prog % 1 || 0 }; e.style.width = wideOf(n) - GAP * 2 + 'px'; cls(e, 'wide', wideOf(n) > 200); if (k.bar) k.bar.style.setProperty('--w', -(n.i * 1.37 % 4.2).toFixed(2) + 's'); rebuild(k); return k;
+  const k = { n, el: e, lv: $('.lv', e), nm: $('.nm b', e), why: $('.nm small', e), body: $('.body', e), barBox: $('.bar', e), bar: $('.bar i', e), old: $('.bar u', e), ph: n.prog % 1 || 0 }; k.title = title(k.nm); k.tale = line(k.why, [k.why], () => k.el.clientWidth - 24 - k.why.offsetLeft); e.style.width = wideOf(n) - GAP * 2 + 'px'; cls(e, 'wide', wideOf(n) > 200); if (k.bar) k.bar.style.setProperty('--w', -(n.i * 1.37 % 4.2).toFixed(2) + 's'); rebuild(k); return k;
 }
 export function rebuild(k) {
   const n = k.n, d = n.d, x = d.extra; k.sig = sig(n);
   const ins = n.I.map((p, i) => rowIn(n, p, i)).join(''), outs = n.O.map((p, i) => rowOut(n, p, i)).join(''), wide = wideOf(n) > 200, mid = (d.pick ? `<div class="picks nodrag">${d.pick.map(([q]) => `<label><select data-pick="${q}"></select>${ico('chevronDown')}</label>`).join('')}</div>` : '') + (d.widget ? `<div class="w w-${d.widget}" style="height:${widgetH(d)}px">${WID[d.widget].h(n)}</div>` : '');
-  k.body.innerHTML = (wide ? `<div class="two${n.d.even ? ' even' : ''}"><div>${ins}</div><div>${outs}</div></div>${mid}` : ins + mid + outs)
+  k.body.innerHTML = (wide ? `<div class="two${n.d.even ? ' even' : ''}${ins && outs ? '' : ' one'}"><div>${ins}</div><div>${outs}</div></div>${mid}` : ins + mid + outs)
     + (d.lv || x ? `<div class="btns nodrag">${d.lv ? `<button class="b up" data-act="up" data-tt="upg:${n.i}"><i class="fill"></i><span class="bt">${x ? ico('arrowUpBold') : 'Upgrade'}</span><span class="bp"></span></button>` : ''}${x ? `<button class="b ex" data-act="${x.act ? 'extra' : 'core'}" data-tt="ext:${n.i}"><i class="fill"></i><span class="bt">${ico(x.i)}${d.lv ? '' : esc(x.n)}</span><span class="bp"></span></button>` : ''}</div>` : '');
-  const R = q => $$(q, k.body).map(r => ({ r, p: $('.plug', r), a: $('.a b', r), b: $('.a small', r), z: $('.z b', r), y: $('.z small', r), s: $('.share b', r) }));
+  const R = q => $$(q, k.body).map(r => { const x = { r, p: $('.plug', r), a: $('.a b', r), b: $('.a small', r), z: $('.z b', r), y: $('.z small', r), s: $('.share b', r) }; x.fit = row(r, [x.a, x.b, x.z, x.y].filter(Boolean), x.a); return x; });
+  k.btn = $$('.btns .b', k.body).map(b => line(b, [b.children[1], b.children[2]]));
   k.I = R('.row.in'); k.O = R('.row.out'); k.w = $('.w', k.body); k.up = $('.up', k.body); k.ex = $('.ex', k.body); k.h = heightOf(n); k.el.style.height = k.h - GAP * 2 + 'px';
   if (d.pick) for (const [q, f] of d.pick) { const s = $(`[data-pick="${q}"]`, k.body); s.innerHTML = f(ui.g).map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join(''); s.value = String(n.c[q]); }
-  if (d.widget) WID[d.widget].bind?.(k);
+  if (d.widget) WID[d.widget].bind?.(k); k.wfit = k.w ? line(k.w, $$('b,em,small,span', k.w)) : null;
 }
 
 // ---- what a row says ----
@@ -45,20 +47,24 @@ export function update(k, g) {
   const why = n.off ? 'Switched off' : n.stop || (n.why && !(d.proc && n.rate > 0) ? n.why : ''); const f = d.info?.(n, g), told = f ? `${f[0]} ${typeof f[1] === 'number' ? fmt(f[1]) : f[1]}${f[2] || ''}` : ''; put(k.why, why || told); cls(k.el, 'says', why); cls(k.el, 'tells', !why && told); cls(k.el, 'calm', n.off || n.why === 'Waiting for a better price');
   n.I.forEach((p, i) => {
     const r = k.I[i]; if (!r) return; const rate = isRate(p.from ? p.from.n.O[p.from.o].k : p.k), v = p.live || (p.stock > 0 ? p.v : null), o = p.from?.n.O[p.from.o]; cls(r.r, 'on', p.from); cls(r.r, 'bad', p.bad); css(r.p, '--c', colorOf(o ? o.k === 'stock' || o.k === 'file' && v ? (v ? v.id : o.k) : o.k : v ? v.id : p.k));
-    if (rate) { const x = rin(n, i), id = o?.k || p.k; put(r.a, o ? T[id]?.n || kname(p) : kname(p)); putH(r.b, p.bad ? esc(p.bad) : p.from ? `<span class="v">${unit(x, T[id]?.u || '')}</span>` : p.opt ? 'Optional' : free(n, i) ? 'Free' : NEEDS); put(r.z, ''); put(r.y, ''); }
-    else { put(r.a, v ? kindName(v) : kname(p)); putH(r.b, p.bad ? esc(p.bad) : v?.marks.length ? marks(v) : p.from ? (v ? '' : 'Nothing yet') : p.opt ? 'Optional' : free(n, i) ? 'Free' : NEEDS); const has = p.from || p.stock > 0; put(r.z, has ? (p.k === 'money' || v?.id === 'money' ? '£' : '') + fmt(p.stock, 1) + (p.q > 1 && p.q !== 1 ? ' / ' + fmt(p.q) : '') : p.q > 1 ? fmt(p.q) + ' each' : ''); put(r.y, p.from && p.fl > 0 && !p.bad ? sterling(v) + fmt(p.fl) + '/s' : ''); }
+    if (rate) { const x = rin(n, i), id = o?.k || p.k; say(r.fit, o ? T[id]?.n || kname(p) : kname(p)); putH(r.b, p.bad ? esc(p.bad) : p.from ? `<span class="v">${unit(x, T[id]?.u || '')}</span>` : p.opt ? 'Optional' : free(n, i) ? 'Free' : NEEDS); put(r.z, ''); put(r.y, ''); }
+    else { say(r.fit, v ? kindName(v) : kname(p)); putH(r.b, p.bad ? esc(p.bad) : v?.marks.length ? marks(v) : p.from ? (v ? '' : 'Nothing yet') : p.opt ? 'Optional' : free(n, i) ? 'Free' : NEEDS); const has = p.from || p.stock > 0; put(r.z, has ? (p.k === 'money' || v?.id === 'money' ? '£' : '') + fmt(p.stock, 1) + (p.q > 1 && p.q !== 1 ? ' / ' + fmt(p.q) : '') : p.q > 1 ? fmt(p.q) + ' each' : ''); put(r.y, p.from && p.fl > 0 && !p.bad ? sterling(v) + fmt(p.fl) + '/s' : ''); }
+    look(r.fit, r.fit.full, r.b._h, r.z._t, r.y._t);
   });
   n.O.forEach((o, j) => {
     const r = k.O[j]; if (!r) return; const v = o.v; cls(r.r, 'on', o.nl); css(r.p, '--c', colorOf(o.k === 'stock' || o.k === 'cur' ? (v ? v.id : o.k) : o.k)); if (r.s) put(r.s, String(n.c.w[j] ?? 0));
-    if (isRate(o.k)) { const u = T[o.k]?.u || ''; put(r.a, kname(o)); const t = unit(o.val, u); if (r.z) { put(r.z, ''); put(r.y, ''); } putH(r.b, `<span class="v">${t}</span>` + (o.nl > 1 ? 'for ' + o.nl : o.nl ? '' : 'not in use')); }
+    if (isRate(o.k)) { const u = T[o.k]?.u || ''; say(r.fit, kname(o)); const t = unit(o.val, u); if (r.z) { put(r.z, ''); put(r.y, ''); } putH(r.b, `<span class="v">${t}</span>` + `<span class="soft">${o.nl > 1 ? 'for ' + o.nl : o.nl ? '' : 'not in use'}</span>`); }
     else {
-      put(r.a, v ? kindName(v) : kname(o)); const q = typeof o.q === 'function' ? (n.w && n.I.every(p => p.opt || p.v || isRate(p.k)) ? o.q(n, g) : 0) : o.q, each = v?.id === 'money' && d.proc ? '£' + fmt(q) + ' each' : q && q !== 1 && d.proc ? (q < 1 ? pct(q) : times(q)) : '', rt = o.fl > 0 ? sterling(v) + fmt(o.fl) + '/s' : '';
+      say(r.fit, v ? kindName(v) : kname(o)); const q = typeof o.q === 'function' ? (n.w && n.I.every(p => p.opt || p.v || isRate(p.k)) ? o.q(n, g) : 0) : o.q, each = v?.id === 'money' && d.proc ? '£' + fmt(q) + ' each' : q && q !== 1 && d.proc ? (q < 1 ? pct(q) : times(q)) : '', rt = o.fl > 0 ? sterling(v) + fmt(o.fl) + '/s' : '';
       if (r.z) { put(r.z, rt || (o.stock > 0 && !o.nl ? fmt(o.stock, 1) : '')); put(r.y, !o.nl && o.stock > 0 ? (rt ? fmt(o.stock, 1) + ' waiting' : 'waiting') : each); putH(r.b, v?.marks.length ? marks(v) : ''); } else putH(r.b, (v?.marks.length ? marks(v, 4) : '') + (rt ? `<span>${rt}</span>` : ''));
     }
+    look(r.fit, r.fit.full, r.b._h, r.z?._t, r.y?._t);
   });
-  if (k.w) WID[d.widget].u(k, g, n);
-  if (k.up) { const [c, x, many] = upgrade(n); cls(k.up, 'max', !c); cls(k.up, 'can', c && g.have(c) >= x); putH(k.up.lastChild, c ? price(c, x) + (many > 1 ? `<em>×${many}</em>` : '') : 'Highest level'); css(k.up.firstChild, 'transform', `scaleX(${c ? Math.min(1, g.have(c) / x).toFixed(3) : 0})`); }
+  if (k.w) { WID[d.widget].u(k, g, n); if (!(k.beat = (k.beat || 0) + 1 & 7)) look(k.wfit, k.w.textContent); }
+  look(k.title, d.n, k.lv._t); look(k.tale, k.why._t);
+  if (k.up) { const [c, x, many] = upgrade(n); cls(k.up, 'max', !c); cls(k.up, 'can', c && g.have(c) >= x); putH(k.up.lastChild, c ? price(c, x) + (many > 1 ? `<em>×${many}</em>` : '') : d.extra ? 'Max' : 'Highest level'); css(k.up.firstChild, 'transform', `scaleX(${c ? Math.min(1, g.have(c) / x).toFixed(3) : 0})`); }
   if (k.ex) { const e = d.extra; if (e.act) { const m = e.gives(n, g); putH(k.ex.lastChild, m > 0 ? price('money', m) : ''); cls(k.ex, 'can', m > 0 || n.I.some(p => p.stock > 0)); } else { const has = e.has(n), full = has >= e.max, c = full ? 0 : e.cost(n, g) * g.k.cost; putH(k.ex.lastChild, full ? 'Full' : price('money', c)); cls(k.ex, 'max', full); cls(k.ex, 'can', !full && g.have('money') >= c); css(k.ex.firstChild, 'transform', `scaleX(${full ? 0 : Math.min(1, g.have('money') / c).toFixed(3)})`); } }
+  for (const b of k.btn) look(b, b.leaves[1]._h);
 }
 export function upgrade(n, many = ui.buy) {                                  // what the button would cost for one, ten, or as many as you can pay
   const g = ui.g, c = g.cost(n); if (!c) return [null, 0, 0]; if (many === 1) return [c[0], c[1], 1]; const l = n.l, have = g.have(c[0]); let sum = 0, k = 0;

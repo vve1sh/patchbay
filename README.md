@@ -64,6 +64,8 @@ The server decides who's outside by the address and by the headers a tunnel or p
 
 ## New in 0.3
 
+**0.3.1:** nothing on a module is ever cut off any more. A line that doesn't fit gets a touch smaller, then a shorter name, and then the least important number steps aside. A test tries it on every module with the longest numbers there are.
+
 - **Cables turn at the first point,** go round modules instead of under them, and get a lane each. A small model that was trained on nearly two hundred desks picks the way.
 - **Select something** and all other cables go grey.
 - **Half tiles.** Modules fit closer together, without empty strips.
