@@ -33,7 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-/** The game in a window of its own. The page comes out of the app itself, and nothing it asks for ever goes to the internet. */
+/** The game in a window of its own. The page comes out of the app itself, and nothing the page asks for ever goes to the internet. Only Update.java does, to GitHub. */
 public class Desk extends Activity {
     static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";           // Google keeps this address free for pages that live inside an app
     static final String CSP = "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
@@ -44,6 +44,7 @@ public class Desk extends Activity {
     WebView web;
     String keep;
     ValueCallback<Uri[]> picked;
+    Update update;
 
     @Override protected void onCreate(Bundle old) {
         super.onCreate(old);
@@ -53,7 +54,8 @@ public class Desk extends Activity {
             TextView t = new TextView(this); t.setText("Patchbay needs a newer \"Android System WebView\".\n\nUpdate it in the Play Store, and open Patchbay again."); t.setTextColor(Color.WHITE); t.setTextSize(18); t.setPadding(60, 200, 60, 60); setContentView(t); return;
         }
         web = new WebView(this); web.setBackgroundColor(getColor(R.color.night)); web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMediaPlaybackRequiresUserGesture(false); s.setTextZoom(100); s.setSupportZoom(false);
+        WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMediaPlaybackRequiresUserGesture(false); s.setTextZoom(100); s.setSupportZoom(false); s.setBlockNetworkLoads(true);
+        update = new Update(this, news -> { if (web != null) web.evaluateJavascript("window.patchbayNews && patchbayNews(" + news + ")", null); });
         web.addJavascriptInterface(new Page(), "PatchbayApp"); web.setWebViewClient(new Files()); web.setWebChromeClient(new Asks());
         FrameLayout f = new FrameLayout(this); f.setBackgroundColor(getColor(R.color.night)); f.addView(web); setContentView(f);
         if (Build.VERSION.SDK_INT >= 30) f.setOnApplyWindowInsetsListener((view, in) -> {                         // the keyboard makes the page smaller instead of covering it
@@ -74,7 +76,7 @@ public class Desk extends Activity {
     @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has && web != null) whole(); }
     @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }                         // the page hears it's hidden, and saves
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
-    @Override protected void onDestroy() { if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
+    @Override protected void onDestroy() { if (update != null) update.close(); if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
     @Override public void onBackPressed() { if (web == null) { finish(); return; } web.evaluateJavascript("!!(window.patchbayBack && patchbayBack())", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
 
     class Files extends WebViewClient {
@@ -98,7 +100,10 @@ public class Desk extends Activity {
         }
     }
 
-    class Page {                                                                                                    // the one thing the page can ask the app
+    class Page {                                                                                                    // what the page can ask the app. It can't say where an update comes from
+        @JavascriptInterface public String version() { return update.mine(); }
+        @JavascriptInterface public void look() { update.look(); }
+        @JavascriptInterface public void update() { update.start(); }
         @JavascriptInterface public void save(String name, String text) { runOnUiThread(() -> { keep = text; try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE, name), SAVE); } catch (RuntimeException e) { keep = null; Log.w("Patchbay", "nowhere to save to"); } }); }
     }
 

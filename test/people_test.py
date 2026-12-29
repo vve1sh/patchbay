@@ -9,6 +9,9 @@ def ask(m, u, b=None, ck=None, out=True, **h):
     c = http.client.HTTPConnection('127.0.0.1', P, timeout=9); c.request(m, u, b if b is None or isinstance(b, (str, bytes)) else json.dumps(b), {k: v for k, v in H.items() if v is not None}); r = c.getresponse(); t = r.read(); return r.status, t, dict(r.getheaders())
 def check(name, ok, more=''):
     global bad; bad += not ok; print('ok  ' if ok else 'BAD ', name, '' if ok else more)
+def big(K):                                     # the server hangs up without reading it all: Windows sometimes calls that a refusal, and sometimes a broken line
+    try: return ask('PUT', '/save/1', {'rev': 1, 'dev': 'a', 'game': G(1, pad='x' * 800_000)}, ck=K)[0] == 400
+    except (ConnectionError, OSError): return True
 J = lambda r: json.loads(r[1]); crumb = lambda r: r[2].get('Set-Cookie', '').split(';')[0]
 G = lambda m, step=3, **k: {'v': 1, 'nodes': [{'i': 1, 't': 'net'}, {'i': 2, 't': 'net'}, {'i': 3, 't': 'uploader'}, {'t': '<b>x'}, 7], 'links': [[1, 0, 3, 0]], 'm': {'money': m}, 'tot': {'money': m}, 'played': 500, 'goal': step, 'up': {'cpu': 1}, 'aw': {'first': 1}, 'saved': 1, **k}
 try:
@@ -33,7 +36,7 @@ try:
     ask('PUT', '/save/1', {'rev': 0, 'dev': 'pc', 'game': G(7, 40)}, out=False)
     check('guest starts empty, not with the owner\'s game', J(ask('GET', '/save/1', ck=K)) is None and J(ask('GET', '/save/', ck=K)) == []); check('no numbers from the house, no card', J(ask('GET', '/home', ck=K)) is None and J(ask('GET', '/card', ck=K)) is None and J(ask('GET', '/home', ck=A)) == {'pps': 5})
     check('guest saves', ask('PUT', '/save/1', {'rev': 0, 'dev': 'a', 'game': G(50)}, ck=K, User_Agent='Mozilla/5.0 (Android; Mobile) Firefox/130')[0] == 200 and J(ask('GET', '/save/1', ck=K))['game']['m']['money'] == 50); check('the other guest doesn\'t see it', J(ask('GET', '/save/1', ck=L)) is None); check('the owner\'s game is still there', J(ask('GET', '/save/1', out=False))['game']['m']['money'] == 7)
-    check('guest: too big', ask('PUT', '/save/1', {'rev': 1, 'dev': 'a', 'game': G(1, pad='x' * 800_000)}, ck=K)[0] == 400); check('guest: no admin', ask('GET', '/admin', ck=K)[0] == 404 and ask('POST', '/admin/numbers', {}, ck=K)[0] == 403); check('guest\'s key is no admin key', ask('POST', '/admin/numbers', {}, ck=K.replace('__Host-pb=', '__Host-pb-admin='))[0] == 403)
+    check('guest: too big', big(K) and 'pad' not in str(ask('GET', '/save/1', ck=K)[1])); check('guest: no admin', ask('GET', '/admin', ck=K)[0] == 404 and ask('POST', '/admin/numbers', {}, ck=K)[0] == 403); check('guest\'s key is no admin key', ask('POST', '/admin/numbers', {}, ck=K.replace('__Host-pb=', '__Host-pb-admin='))[0] == 403)
     ask('PUT', '/live', {'money': 9e99, 'rate': 1, 'modules': 1, 'awards': 1}, ck=K); check('guest can\'t move the owner\'s card', J(ask('GET', '/card', out=False))['money'] == '£7')
     check('feedback', ask('POST', '/say', {'text': 'Nice! <script>alert(1)</script>\nBut hard.', 'step': 3}, ck=K)[0] == 200 and ask('POST', '/say', {'text': ' '}, ck=K)[0] == 400); check('note', ask('POST', '/note', {'fps': 58.5, 'active': 40, 'width': 412, 'version': '0.3', 'clicks': {'tidy': 3, 'a b': 1, 'x': 'y'}, 'faults': [{'text': 'boom', 'place': 'a.js:1'}, 5]}, ck=K, User_Agent='Mozilla/5.0 (Android; Mobile) Firefox/130')[0] == 200 and ask('POST', '/note', {'clicks': [1], 'faults': 'x', 'fps': None}, ck=K)[0] == 200)
     for g in (G(1e400 if False else 1e308, 10 ** 30), G('x', None, played='y', up=[1], tot=3), G(60, 5, nodes=[{'t': f'm{i}'} for i in range(900)])): ask('PUT', '/save/2', {'rev': 0, 'dev': 'a', 'game': g}, ck=K)

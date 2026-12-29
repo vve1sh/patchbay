@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No permissions at all, not even internet: the whole game is inside. -->
+<!-- The whole game is inside. Internet and installing are only for its own updates: Update.java. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="uk.semaj.patchbay">
-    <application android:label="Patchbay" android:icon="@mipmap/icon" android:theme="@style/Desk" android:allowBackup="true" android:appCategory="game" android:hardwareAccelerated="true">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <application android:usesCleartextTraffic="false" android:label="Patchbay" android:icon="@mipmap/icon" android:theme="@style/Desk" android:allowBackup="true" android:appCategory="game" android:hardwareAccelerated="true">
         <activity android:name=".Desk" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode|fontScale|layoutDirection|locale|colorMode">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>

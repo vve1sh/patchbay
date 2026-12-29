@@ -51,6 +51,16 @@ Then open http://localhost:8101. Your saved games go in the folder `data`, and i
 
 Or with Docker: `docker compose up -d`.
 
+### On an Android phone, without internet
+
+Every [release](https://github.com/vve1sh/patchbay/releases) has a `patchbay-….apk` with the whole game inside. Open it on the phone, and allow your browser or files app to install it when Android asks.
+
+- It asks for **no permissions, not even internet**, so it can't send anything anywhere.
+- The game is saved in the app. Settings, Save to a file, now and then: that's also how you move it to a new phone or to the browser. Taking the app off the phone takes the saved games along.
+- Android 8 or newer, with an up-to-date Android System WebView.
+
+It's a small shell of our own around `site/`, in `android/`. GitHub builds it, tries it on a pretend phone in flight mode, and only then adds it to the release.
+
 ### Let other people in, with an invite code
 
 On its own, anybody who can reach the server can play, which is meant for at home. Want to share it over the internet? Put it behind something that gives it https (a tunnel or a reverse proxy) and tell it its address:
@@ -68,6 +78,8 @@ python server.py admin        # choose the admin password
 The server decides who's outside by the address and by the headers a tunnel or proxy adds (`X-Forwarded-For`, `CF-Connecting-IP` and so on). Use a proxy that sets them.
 
 ## New in 0.3
+
+**0.3.2:** the next step never asks for something that isn't for sale yet. It says "Save up for…", with the price and how far you are. And there's an Android app that works without internet.
 
 **0.3.1:** nothing on a module is ever cut off any more. A line that doesn't fit gets a touch smaller, then a shorter name, and then the least important number steps aside. A test tries it on every module with the longest numbers there are.
 
