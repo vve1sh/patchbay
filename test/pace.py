@@ -1,0 +1,13 @@
+"""lets the robot play. pace.py now [hours]            : with the prices as they are
+                                pace.py price factor [hours] : unlocks everything at factor x the old times and says what each thing should cost then"""
+import json, os, sys, threading, time, re
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'page')); from cdp import Tab
+import subprocess; P = '8344' if sys.argv[1] == 'now' else '8345'; sv = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'serve.py'), P], stderr=subprocess.DEVNULL); time.sleep(.8)
+WHEN = dict(re.findall(r'(\w+): ?([\d.]+)', "snd: 1.75, vid: 5, prg: 15, gam: 46, r_mix: .75, r_route: .85, r_check: .95, r_sched: 1.05, r_mixg: 1.2, r_comp: 1.3, r_rebuild: 1.45, r_cobble: 1.6, r_sign: 1.85, r_hack: 2.05, r_swap: 2.2, r_enc: 2.35, r_enh: 2.6, r_state: 2.8, r_refine: 3, r_rent: 3.2, r_ghost: 3.4, r_boulder: 3.65, r_text: 3.9, r_lucky: 4.15, r_loss: 4.4, r_bank: 4.65, r_comp3: 5.2, r_image: 5.5, r_code: 5.8, r_build: 6.2, r_enh3: 6.6, r_barb: 7, r_label: 7.4, r_debug: 7.8, r_stow: 8.2, r_share: 8.7, r_sound: 9.2, r_coil: 9.7, r_list: 10.2, r_ana: 10.8, r_tune: 11.4, r_think: 12, r_com: 12.7, r_probe: 13.4, r_up: 14.1, r_dojo: 15, r_fork: 16, r_master: 17, r_school: 18, r_torrent: 19, r_ai: 20, r_index: 21, r_distil: 22, r_gimg: 23, r_mask: 24, r_read: 25, r_gsnd: 26.5, r_roots: 27.5, r_pic: 28.5, r_relic: 30, r_gvid: 31.5, r_port: 33, r_blend: 34.5, r_video: 36, r_oc: 37.5, r_voice: 39, r_polish: 40.5, r_streak: 42, r_gprg: 44, r_tune3: 45.5, r_cprg: 47.5, r_prog: 49.5, r_perfect: 52, r_cvid: 54.5, r_parts: 57, r_freeze: 60, r_ggam: 63, r_shop: 66, r_cgam: 70, r_power: 74, r_game: 78, r_mind: 82, r_steam: 86, r_quantum: 91, r_prompt: 96, r_split: 101, r_far: 107, r_qgpu: 112, r_human: 118, r_sun: 124"))
+t = Tab(9451 if P == '8344' else 9452)
+try:
+    t.ws.settimeout(400); t.go(f'http://127.0.0.1:{P}/test/engine.html', 2)
+    if sys.argv[1] == 'price':
+        f = float(sys.argv[2]); W = json.dumps({k: float(v) * f for k, v in WHEN.items()}); print(t.js(f'(()=>{{const b=new Bot({{wall:200,when:{W}}});b.run({sys.argv[3] if len(sys.argv) > 3 else 130 * f});window.B=b;return b.brief()+"\\nend "+A.span(b.t)+" £"+A.fmt(b.g.s.tot.money)+"\\nPRICE "+JSON.stringify(b.price)}})()'))
+    else: print(t.js(f'(()=>{{const b=new Bot({{wall:200}});b.run({sys.argv[2] if len(sys.argv) > 2 else 170});return b.brief()+"\\nend "+A.span(b.t)+" £"+A.fmt(b.g.s.tot.money)+"\\n"+b.report().split("\\n").filter(x=>/patch|xeno/.test(x)).slice(0,12).join("\\n")}})()'))
+finally: t.end(); sv.kill()

@@ -1,0 +1,23 @@
+# Patchbay in Docker:  docker compose up -d   then http://localhost:8101
+services:
+  patchbay:
+    image: python:3.12-alpine
+    container_name: patchbay
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=8m"]
+    command: ["python", "-u", "/app/server.py"]
+    ports: ["8101:8101"]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      # PUBLIC: "https://game.example.com"      # whoever comes in over this address needs an invite code
+      # OWNER: "Sam"                            # who made the invite; the welcome page says so
+    volumes:
+      - ./server.py:/app/server.py:ro
+      - ./people.py:/app/people.py:ro
+      - ./site:/app/site:ro
+      - games:/data
+      - ./home:/home-numbers:ro                 # optional: home.json with real numbers, see the README
+volumes: {games: {}}

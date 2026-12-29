@@ -1,0 +1,114 @@
+<div align="center">
+
+# Patchbay
+
+**A desk full of plugs and cables, in a browser window.**
+
+Files come in over an internet line, get better on the way, and go out again for money.<br>
+It starts with four modules and ends with restarting the universe.
+
+![A desk halfway through the game, with files moving along the cables](docs/desk.webp)
+
+[What it is](#what-it-is) · [Run it yourself](#run-it-yourself) · [New in 0.3](#new-in-03) · [How it's made](#how-its-made)
+
+</div>
+
+## What it is
+
+You have a desk and a lot of modules. Each one does one thing: grab a text, check it for viruses, send it out. You decide what goes where, with cables. A plug on the right gives, a plug on the left takes, and the shape and colour tell you what fits.
+
+Then it grows. Images, sound, video and whole games. A lab, a research tree, a factory, a market for coins, a machine that learns. And somewhere far along, the question why the universe is so slow.
+
+- **192 modules** in twelve kinds, and **six sorts of files** with 44 marks that change what they're worth
+- **102 things to find out**, 36 skills, 58 awards, 54 orders, and 13 rules for the next universe
+- **It leads the way:** a next step in the corner, a ring round what to press, and a short guide the first time
+- **Mouse, keyboard or fingers.** The same game on your PC and your phone
+- **No adverts, nothing for sale**, and it asks the internet for nothing
+
+| | |
+|---|---|
+| ![Selecting the network switch greys out every other cable](docs/selected.jpg) **Follow one cable.** Select a module and everything it isn't connected to goes grey. | ![What's holding you back](docs/advice.jpg) **What's holding me back?** A copy of your game tries every upgrade and says which one earns the most. |
+| ![A desk of 363 modules from far away](docs/whole-desk.jpg) **It gets big.** 363 modules, and it still moves smoothly. | ![The research tree](docs/research.jpg) **Something to find out.** The research tree, once you have a lab. |
+
+![Three phone screens: the whole desk, close up, and the upgrades](docs/phone.jpg)
+
+## Run it yourself
+
+You need Python 3.10 or newer. There's nothing to install.
+
+```
+git clone https://github.com/vve1sh/patchbay
+cd patchbay
+python server.py
+```
+
+Then open http://localhost:8101. Your saved games go in the folder `data`, and in your browser.
+
+Or with Docker: `docker compose up -d`.
+
+### Let other people in, with an invite code
+
+On its own, anybody who can reach the server can play, which is meant for at home. Want to share it over the internet? Put it behind something that gives it https (a tunnel or a reverse proxy) and tell it its address:
+
+```
+PUBLIC=https://game.example.com OWNER=Sam python server.py
+python server.py admin        # choose the admin password
+```
+
+- Whoever comes in that way needs a **code**, and picks a first name. Everybody gets saved games of their own.
+- Log in as admin under the cog for the **dashboard**: make codes, see how far people get, where they stop, which modules they use, and what they wrote to you.
+- It's all in one SQLite file. Codes, keys and the password are only kept as fingerprints. No addresses, no e-mail, no trackers, and the welcome page tells people what you can see.
+- One button removes a player and everything about them.
+
+The server decides who's outside by the address and by the headers a tunnel or proxy adds (`X-Forwarded-For`, `CF-Connecting-IP` and so on). Use a proxy that sets them.
+
+## New in 0.3
+
+- **Cables turn at the first point,** go round modules instead of under them, and get a lane each. A small model that was trained on nearly two hundred desks picks the way.
+- **Select something** and all other cables go grey.
+- **Half tiles.** Modules fit closer together, without empty strips.
+- **Vaccine lab:** finally something to do with viruses. It turns them into money, and into immunity: a bit more income for good.
+- **Network switch and Processor switch** join all your lines, or all your processors, into one fast stream.
+- **Very soft sounds** for sales and for files on their way.
+- **A new phone version.** One line of money, one bar at the bottom, and the desk in between.
+- **A short guide** the first time, and again whenever you want it from Settings.
+- **Invite codes, a dashboard and a feedback box.**
+- Tools that fold away, and calmer buttons everywhere.
+
+<details><summary>New in 0.2</summary>
+
+Modules that tile, a Tidy that follows the cables, What's holding me back, boxes that fold modules into one, a Buyer that upgrades for you, three modules that run on real numbers from home, ambient sound, and friendlier prices from the lab on.
+
+</details>
+
+## How it's made
+
+Plain JavaScript and plain Python. No framework, no build step, no packages.
+
+| | |
+|---|---|
+| `site/js/engine.js` | Modules, plugs, cables, and how everything flows, ten times a second. Knows nothing about the screen |
+| `site/js/m/*.js` | The modules themselves. `content.js`: everything you can buy or find out. `awards.js`: awards and next steps. `rules.js`: what it all does |
+| `site/js/ui/*.js` | The screen. Modules close by are real elements, far away they're painted on a canvas. Cables are always painted |
+| `site/js/ui/ways.js` | Which way a cable goes. It lists the sensible ways, and a tiny network (`ways-net.js`) picks one |
+| `site/js/weigh.js` | Tries every upgrade on a copy of the game, in a worker of its own |
+| `server.py`, `people.py` | The files and the saved games. Invite codes, the database and the admin |
+
+**About the learning part.** A slow search works out the best way for every cable on made-up desks: few turns, no detours, nothing on top of anything else. The network learns to make the same choice at once. It agrees with the slow search in 83 of 100 cases, and its cables come out about 2% better than those of the hand-made sum it replaced. `python test/learn/learn.py` trains it again in about two minutes.
+
+**Your own homelab in the game.** Three modules run on real numbers, if you give it some. Write `home/home.json` every minute or so: `{"at": 1798570000, "pps": 240, "day": "2026-12-29", "turned": 31, "got": 1204, "new": 3}`: the time, packets a second, visitors turned away today, and files that arrived (altogether, and in the last day). Without it those modules never show up. Guests never see them.
+
+## Tests
+
+- `python test/server_test.py` and `python test/people_test.py`: the server, and every door as a stranger, a guest and the admin
+- `python test/page/all.py`: the page in a hidden Chrome. Beginners that only press what has a ring, every trick on the desk, fingers, all the panels, both endings, two devices, the guide, and the whole way in with an invite. Needs Chrome, `pip install websocket-client`, and a few minutes
+- `python test/page/firefox_speed.py 9601`: how smoothly the biggest desk moves in Firefox
+- `python test/pace.py now`: a robot plays the whole game by itself, for the prices
+
+## Where it comes from
+
+This kind of game was made popular by Upload Labs. Patchbay is its own take on it: own code, words, numbers, story and look. Nothing was copied from that game.
+
+Icons: Material Design Icons by Pictogrammers (Apache 2.0). Letters: Figtree and Bricolage Grotesque (OFL). The licences are in `site/f/`.
+
+Made at home, together with Claude. Found something broken, or got an idea? Open an issue.

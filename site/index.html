@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Patchbay</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b1120">
+<meta name="description" content="A desk full of plugs and cables.">
+<link rel="manifest" href="app.webmanifest" crossorigin="use-credentials"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="f/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="desk" aria-label="Desk"><div id="light" class="pane"><div><i></i></div></div><div id="back" class="pane"><div class="space"><canvas id="under"></canvas></div></div><canvas id="flow"></canvas><div id="pane" class="pane" tabindex="-1"><div class="space"><canvas id="over"></canvas><div id="world"></div></div></div><svg id="pull" hidden><path/></svg><div id="lasso" hidden></div></main>
+<section id="tree" aria-label="Research"><div id="tpane" class="pane" tabindex="-1"><div class="space"><div id="map"><svg id="lines"></svg></div></div></div></section>
+<section id="skills" class="scroll" aria-label="Skills"></section>
+<button id="spark" aria-label="Catch the spark" hidden></button>
+<div id="hud">
+  <div id="left"><div id="own"></div><div id="goal"></div><button id="night" hidden></button></div>
+  <nav id="tabs" hidden></nav><div id="top"></div><div id="tools"></div>
+  <div id="shop"><small id="room"></small></div>
+  <div id="low"><div id="selbar" hidden></div><div id="tray" hidden></div><nav id="cats" aria-label="Modules"></nav></div>
+</div>
+<aside id="rinfo" class="scroll" hidden></aside><aside id="panel" hidden></aside>
+<div id="toasts" aria-live="polite"></div><div id="menu" hidden></div><div id="tip" hidden></div>
+<noscript>Patchbay needs JavaScript.</noscript>
+<script type="module" src="js/ui/main.js"></script>
+</body>
+</html>
