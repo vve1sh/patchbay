@@ -20,7 +20,7 @@ try:
         except OSError: time.sleep(.1)
     # a stranger
     s, b, h = ask('GET', '/'); check('stranger: the door', s == 200 and b'Invite code' in b and b'Sam &amp; Co' in b and b'main.js' not in b and 'noindex' in h['X-Robots-Tag'])
-    for u in ('/index.html', '/js/ui/main.js', '/app.css', '/me', '/save/', '/save/1', '/card', '/home', '/admin', '/admin.js', '/door.html', '/patchbay.db', '/../people.py'): check('stranger: nothing at ' + u, ask('GET', u)[0] in (401, 404))
+    for u in ('/index.html', '/sw.js', '/js/ui/main.js', '/app.css', '/me', '/save/', '/save/1', '/card', '/home', '/admin', '/admin.js', '/door.html', '/patchbay.db', '/../people.py'): check('stranger: nothing at ' + u, ask('GET', u)[0] in (401, 404))
     check('stranger: door files', all(ask('GET', u)[0] == 200 for u in ('/door.js', '/door.css', '/icon.svg'))); check('stranger: nothing kept', ask('PUT', '/save/1', {'rev': 0, 'dev': 'x', 'game': G(1)})[0] == 401 and ask('PUT', '/live', {'money': 1})[0] == 401 and ask('POST', '/say', {'text': 'hello'})[0] == 401 and ask('POST', '/note', {})[0] == 401 and not os.path.exists(os.path.join(d, 'game1.json')))
     check('stranger: admin shut', all(ask('POST', '/admin/' + x, {})[0] == 403 for x in ('numbers', 'invite', 'life', 'forget', 'out')))
     for k in ('X-Forwarded-For', 'CF-Ray', 'Forwarded'): check('any sign of the tunnel is outside: ' + k, ask('GET', '/save/', out=False, **{k: '192.168.0.2'})[0] == 401)

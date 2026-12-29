@@ -103,6 +103,7 @@ public class Desk extends Activity {
     }
 
     class Page {                                                                                                    // what the page can ask the app. It can't say where an update comes from
+        @JavascriptInterface public boolean samsung() { return "samsung".equalsIgnoreCase(Build.MANUFACTURER); }
         @JavascriptInterface public boolean updates() { return Update.CAN; }
         @JavascriptInterface public String version() { return update.mine(); }
         @JavascriptInterface public void look() { update.look(); }

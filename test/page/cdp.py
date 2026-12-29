@@ -16,7 +16,7 @@ class Tab:
                 if 'error' in r: raise Exception(r['error'])
                 return r['result']
             if r.get('method') == 'Runtime.exceptionThrown': s.log.append(r['params']['exceptionDetails'].get('exception', {}).get('description', str(r))[:300])
-            if r.get('method') == 'Log.entryAdded': s.log.append(r['params']['entry']['text'][:200] + ' ' + r['params']['entry'].get('url', '')[:100])
+            if r.get('method') == 'Log.entryAdded' and 'Banner not shown' not in r['params']['entry']['text']: s.log.append(r['params']['entry']['text'][:200] + ' ' + r['params']['entry'].get('url', '')[:100])
     def go(s, u, t=2): s.cmd('Page.navigate', url=u); time.sleep(t)
     def js(s, c):
         r = s.cmd('Runtime.evaluate', expression=c, awaitPromise=True, returnByValue=True)

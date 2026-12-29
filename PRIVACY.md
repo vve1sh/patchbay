@@ -25,6 +25,8 @@ The app isn't made for children in particular. It collects nothing from anybody,
 
 That's not the app but somebody's own server. The welcome page there says what its owner can see: your first name, how far you are, how long you play, what you use, and what you write to them. No addresses, no e-mail and no location. Ask the owner to remove you: that deletes everything about you, your saved games too.
 
+The browser keeps a copy of the game and your saved games on your own device, so it also opens without internet. Clearing the site's data in your browser deletes both.
+
 ## Questions
 
 Patchbay is made by [vve1sh](https://github.com/vve1sh). Ask anything, or ask for something to be removed, by [opening an issue](https://github.com/vve1sh/patchbay/issues/new). Issues are public, so leave personal things out.

@@ -1,12 +1,15 @@
-**The first Android app.** The whole game is inside: it works without internet, and your games are saved in the app. When there's a new version it tells you, and you can put it on from inside the game.
+**Samsung phones:** when Auto Blocker stops an update, the app now says so and tells you what to do.
 
-Also new: plugs that still need a cable get an orange ring and a counter, the Patch panel plugs everything through a switch for you, and the next step never asks for something you can't get yet.
+Download `patchbay-0.4.1.apk` below on your phone, open it, and allow the install when Android asks. Android 8 or newer.
 
-Download `patchbay-0.4.apk` below on your phone, open it, and allow the install when Android asks. The warning about an unknown source is normal outside the Play Store. Android 8 or newer.
+**On a Samsung phone, Auto Blocker stops every .apk, whoever made it.** It only lets app stores install something, and nothing inside an .apk changes that. So either:
 
-- The app only goes online to ask GitHub if there's a new version. Settings, This app, switches that off. Nothing about you goes along.
-- Settings, Save to a file, now and then: taking the app off your phone takes your games along.
-- On a PC, or in a browser? [That's this release](https://github.com/vve1sh/patchbay/releases/latest).
+1. **Play the web version instead.** Since 0.4.1 you can install it from the browser, and it works without internet. No .apk, nothing to switch off.
+2. **Switch Auto Blocker off for a moment:** Settings, Security and privacy, Auto Blocker. Install the app, and switch it on again. The app keeps working. For an update you do the same.
+
+The rest is as in 0.4: the whole game inside, no internet needed, and your games are saved in the app. Save one to a file now and then.
+
+On a PC, or in a browser? [That's this release](https://github.com/vve1sh/patchbay/releases/latest).
 
 ---
 A fan-made game, based on [Upload Labs](https://store.steampowered.com/app/3606890/Upload_Labs/) by EnigmaDev Studios. Unofficial: not made, approved or supported by them.

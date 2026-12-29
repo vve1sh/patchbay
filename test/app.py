@@ -18,4 +18,5 @@ p = start(); ck('closed for good and opened again: the game is still there', p.j
 p.js('pb.panel("set",1);1'); time.sleep(1)
 if PLAY: a = p.js('document.querySelector("#panel").innerText'); ck('no word about updating', 'New version' not in a and 'Update' not in a and p.js('PatchbayApp.updates()') is False); ck('the privacy policy is there', p.js('!!document.querySelector("#panel a[href$=\'PRIVACY.md\']")'))
 else: p.wait('[...document.querySelectorAll("#panel button")].some(b=>/Look|Try again/.test(b.innerText))', 20); ck('no internet: says so, and nothing else', p.js('(()=>{const b=[...document.querySelectorAll("#panel button")].find(b=>/Look|Try again/.test(b.innerText));b?.click();return !!b})()') and p.wait('document.querySelector("#panel").innerText.includes("reach GitHub")', 40), p.js('document.querySelector("#panel").innerText.slice(0,900)')); shot('8-no-internet')
+ck('no copy for a browser in here: the app is the copy', p.js('navigator.serviceWorker?.getRegistrations().then(r=>r.length)??0') == 0)
 errors(); done()

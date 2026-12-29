@@ -55,6 +55,8 @@ Or with Docker: `docker compose up -d`.
 
 There's an app with the whole game inside: [the newest `…-android` release](https://github.com/vve1sh/patchbay/releases). Open the `.apk` on your phone, and allow the install when Android asks. Android 8 or newer.
 
+**On a Samsung phone, Auto Blocker stops every `.apk`,** whoever made it: it only lets app stores install something. Either play [the web version, installed from the browser](#on-any-phone-without-an-apk), or switch Auto Blocker off for a moment (Settings, Security and privacy, Auto Blocker), install, and switch it on again. Updates need the same.
+
 - **It works without internet.** The game itself never goes online.
 - **It tells you about a new version** and puts it on from inside the game. For that, and only that, it asks GitHub now and then. Settings, This app, switches it off. Android always asks you first, and refuses anything that isn't signed with the same key.
 - **The game is saved in the app.** Settings, Save to a file, now and then: that's also how you move it to a new phone or to the browser. Taking the app off the phone takes the saved games along.
@@ -62,6 +64,10 @@ There's an app with the whole game inside: [the newest `…-android` release](ht
 It's a small shell of our own around `site/`, in `android/`, without other people's libraries. GitHub builds it and tries it on a pretend phone, in flight mode and updating itself, and only then makes the release.
 
 [Privacy](PRIVACY.md): the app collects nothing. There's also a build that follows [Google Play's rules](android/PLAY.md), although it isn't in the shop.
+
+### On any phone, without an .apk
+
+Open the game in a browser over https, wait a few seconds, and choose Settings, On this device, Install (or Add to home screen in the browser's menu). It gets an icon of its own, opens without internet, and is always the newest version when there is internet. Browsers only do this over https or on `localhost`, not on a plain `http://` address in your network.
 
 ### Let other people in, with an invite code
 
@@ -80,6 +86,8 @@ python server.py admin        # choose the admin password
 The server decides who's outside by the address and by the headers a tunnel or proxy adds (`X-Forwarded-For`, `CF-Connecting-IP` and so on). Use a proxy that sets them.
 
 ## New in 0.4
+
+**0.4.1:** the web version keeps a copy on your device, so it opens without internet and installs without an `.apk`. The Android app says what to do when Samsung's Auto Blocker stops an update.
 
 - **An Android app** that works without internet, and updates itself from inside the game when you say yes.
 - **The next step never asks for something you can't get yet.** Whatever it names is always in Upgrades with its price, and until you can afford it, it says "Save up for…" with how far you are.
