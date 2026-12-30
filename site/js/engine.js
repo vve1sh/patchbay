@@ -80,6 +80,7 @@ export function runProc(n, dt, g) {
 }
 const qty = (o, n, g) => typeof o.q === 'function' ? o.q(n, g) : o.q;
 
+export const FAST = [2, 5, 10, 25];
 export class Game {
   constructor(rules) { this.rules = rules; this.N = new Map(); this.L = []; this.order = []; this.ev = []; this.k = { work: 1, more: {}, prem: {} }; this.bump(); this.dirty = true; }
   bump() { this.ep = ++EPOCH; }                                             // what files are worth has changed: work it out again
@@ -219,9 +220,12 @@ export class Game {
     for (let x = 0; x < o.nl; x++) { const l = o.good[(x + o.turn) % o.nl], p = this.N.get(l.b).I[l.i]; p.stock = Math.min(BIG, p.stock + each + (rest > 0 ? 1 : 0)); rest--; }
     o.turn = (o.turn + (c < 1e9 ? c % o.nl : 0)) % o.nl;
   }
+  // the night shift: how many times as fast. An hour saved up is worth the same at every speed: it's counted at five times as fast, and the others use it up slower or quicker
+  get haste() { const s = this.s; return s.night && s.rest > 0 ? FAST.includes(s.night) ? s.night : 5 : 1; }
+  get lasts() { const h = this.haste; return h > 1 ? this.s.rest * 4 / (h - 1) : this.s.rest; }
   advance(real) {                                                           // real seconds in, game time out: patches and the night shift make it go faster
-    const s = this.s; let sp = this.k.time || 1; s.played += real; if (s.night && s.rest > 0) { const u = Math.min(real, s.rest); s.rest -= u; sp *= 1 + 4 * u / real; if (s.rest <= 0) { s.rest = 0; s.night = 0; } }
-    let t = real * sp; const d = Math.max(.1, t / 400); while (t > 1e-6) { const x = Math.min(t, d); this.step(x); t -= x; }
+    const s = this.s; const h = this.haste; let sp = this.k.time || 1; s.played += real; if (h > 1) { const u = Math.min(real * (h - 1) / 4, s.rest); s.rest -= u; sp *= 1 + 4 * u / real; if (s.rest <= 0) { s.rest = 0; s.night = 0; } }
+    let t = real * sp; const d = Math.max(.1, t / 400, h > 5 ? Math.min(.25, t / 6) : 0); while (t > 1e-6) { const x = Math.min(t, d); this.step(x); t -= x; }
   }
   step(dt) {
     if (this.dirty) this.graph(); const s = this.s; s.time += dt; this.now = {};

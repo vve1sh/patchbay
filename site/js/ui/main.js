@@ -46,7 +46,7 @@ let soon = {}; function news() {
 let upsWas = null, liveT = 0, homeT = -1e9, last = performance.now(), slowT = 0, keepT = 0, seenT = 0;
 function beat() {
   const t = performance.now(), dt = (t - last) / 1000; last = t; const g = ui.g; if (!g || loading) return; if (ui.paused || ui.asking) return;
-  if (dt > 20) { const add = rules.away(g, dt); if (add > 1) toast({ i: 'weatherNight', t: 'Welcome back', d: `${span(dt)} away: ${span(add)} of night shift saved up.`, c: '#a5b4fc' }); g.advance(.05); return; } g.advance(Math.min(dt, 20)); if (g.ev.length) news(); { const c = g.s.cnt.ups || 0; sound.desk(c - (upsWas ?? c), desk.stirring(), Math.min(1, desk.pan.v.z)); upsWas = c; } if (t - liveT > 2000) { liveT = t; save.live(hud.flowNow.money * (g.k.time || 1) * (g.s.night && g.s.rest > 0 ? 5 : 1)); } if (t - homeT > 60000) { homeT = t; save.home(); }
+  if (dt > 20) { const add = rules.away(g, dt); if (add > 1) toast({ i: 'weatherNight', t: 'Welcome back', d: `${span(dt)} away: ${span(add)} of night shift saved up.`, c: '#a5b4fc' }); g.advance(.05); return; } g.advance(Math.min(dt, 20)); if (g.ev.length) news(); { const c = g.s.cnt.ups || 0; sound.desk(c - (upsWas ?? c), desk.stirring(), Math.min(1, desk.pan.v.z)); upsWas = c; } if (t - liveT > 2000) { liveT = t; save.live(hud.flowNow.money * (g.k.time || 1) * g.haste); } if (t - homeT > 60000) { homeT = t; save.home(); }
 }
 try { const w = new Worker(new URL('../tick.js', import.meta.url)); w.onmessage = beat; } catch { setInterval(beat, 50); }
 let ft = performance.now(), tx = 0, fr = 0, frT = 0;

@@ -1,4 +1,5 @@
 // Everything that floats around the desk: what you own, what to do next, tools, boosts, the wandering spark.
+import { state } from './link.js';
 import { T } from '../data.js';
 import { fmt, times, span } from '../num.js';
 import { GOAL, AWARD } from '../awards.js';
@@ -10,7 +11,7 @@ import * as desk from './desk.js';
 import { panel, openNow } from './panel.js';
 import { show as tray, trayOpen } from './tray.js';
 import { see } from './tree.js';
-import { colorOf } from '../engine.js';
+import { colorOf, FAST } from '../engine.js';
 import { kindText, kindPic } from './stream.js';
 import { glow, paint } from './busy.js';
 import { sound, toggle, tune } from './sound.js';
@@ -25,12 +26,12 @@ export function numbers(dt) {
   const g = ui.g, s = g.s, m = g.have('money'); shown = Math.abs(shown - m) < Math.max(1, m * 1e-4) || !isFinite(shown) ? m : shown + (m - shown) * Math.min(1, dt * 9); put(cash, '£' + fmt(shown, 1));
 }
 export function slow() {
-  const g = ui.g, s = g.s; flowNow = rates(g); const f = flowNow, k = (g.k.time || 1) * (s.night && s.rest > 0 ? 5 : 1); put(rate, f.money ? '+£' + fmt(f.money * k) + (small() ? '/s' : ' a second') : s.tot.money ? (small() ? '£0/s' : 'nothing coming in') : 'nothing yet'); cls(own, 'sick', s.sick > 0);
+  const g = ui.g, s = g.s; flowNow = rates(g); const f = flowNow, k = (g.k.time || 1) * g.haste; put(rate, f.money ? '+£' + fmt(f.money * k) + (small() ? '/s' : ' a second') : s.tot.money ? (small() ? '£0/s' : 'nothing coming in') : 'nothing yet'); cls(own, 'sick', s.sick > 0);
   for (const [id, need, go] of POTS) { let p = pot[id]; if (!p) { if (!need(g)) continue; p = pot[id] = { e: el(`<button data-tt="pot:${id}" style="--c:${CUR[id][1]}">${ico(CUR[id][0])}<b></b></button>`) }; p.b = $('b', p.e); p.e.onclick = () => go === 'shop' ? panel('shop') : emit('tab', go); pots.append(p.e); } const x = g.have(id); cls(p.e, 'none', !need(g) || (!x && id !== 'research' && id !== 'spark')); put(p.b, fmt(x, 1)); if (p.was != null && x > p.was && id !== 'research' && id !== 'xeno') { p.e.classList.remove('pop'); void p.e.offsetWidth; p.e.classList.add('pop'); } p.was = x; }
   const L = []; for (const [id, i, t] of [['rep', 'heart', 'Income'], ['firm', 'domain', 'Income'], ['state', 'bank', 'Research'], ['helper', 'laptop', 'Hardware']]) if (s.fl[id] > 1.004) L.push(`<span class="chip" style="--c:${T[id].c}" data-tt="fuel:${id}">${ico(i)}${times(s.fl[id])} <small>${{ rep: 'income', firm: 'income', state: 'research', helper: 'speed' }[id]}</small></span>`); for (const b in BOOST) if (s.boost[b] > 0) L.push(`<span class="chip hot" data-tip="${BOOST[b][0]}: twice as much">${ico(BOOST[b][1])}×2 <small>${clock(s.boost[b])}</small></span>`); if (s.watts > 0) L.push(`<span class="chip" style="--c:${T.watt.c}" data-tip="Power makes the factory faster">${ico('lightningBolt')}${times(g.k.power)}</span>`); if (g.k.time > 1) L.push(`<span class="chip" style="--c:#f472b6" data-tip="How fast time goes in this universe">${ico('clockFast')}${times(g.k.time)}</span>`); if (s.sick > 0) L.push(`<span class="chip bad" data-tip="You sent out an infected file. Half income for a moment.">${ico('virus')}×0.5</span>`); putH(fxs, L.join(''));
   badges(); goal(); nightly(); if (ui.heat && ui.tab === 'desk') paint();
 }
-const clock = s => (s / 60 | 0) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const clock = s => (s >= 3600 ? (s / 3600 | 0) + ':' + String((s / 60 | 0) % 60).padStart(2, '0') : (s / 60 | 0)) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 TIP.cash = () => { const s = ui.g.s; return `<b>Money</b><dl><dt>Earned so far</dt><dd>£${fmt(s.tot.money || 0)}</dd><dt>From reputation and reports</dt><dd>${times((s.fl.rep || 1) * (s.fl.firm || 1))}</dd><dt>In all</dt><dd>${times(ui.g.k.money)}</dd></dl>`; };
 TIP.pot = id => { const s = ui.g.s, w = { research: 'Labs make it. Spend it in the research tree.', spark: 'From orders, awards, banks and the spark that wanders over your desk. Spend them in the shop.', xeno: 'From files that aren\'t from here. For the last branch of the tree.', techp: 'From the Think tank. For the Insight tree.', hacki: 'From the Dojo. For the Insight tree.', codei: 'From the Code school. For the Insight tree.', hp: 'One for every level of your Range desk.', optp: 'From building speed-ups.', appp: 'From building apps.' }[id]; return `<b>${esc(T[id].n)}</b><p>${w}</p>${flowNow[id] ? `<dl><dt>Coming in</dt><dd>${fmt(flowNow[id])}/s</dd></dl>` : ''}<dl><dt>So far</dt><dd>${fmt(s.tot[id] || 0, 1)}</dd></dl>`; };
 TIP.fuel = id => { const s = ui.g.s, w = { rep: 'More income', firm: 'More income', state: 'More research', helper: 'Faster hardware' }[id]; return `<b>${esc(T[id].n)}</b><p>${id === 'rep' ? `Makes everything you earn worth more. Right now £100 becomes £${fmt(100 * (s.fl.rep || 1))}. Better files bring more of it. You don\'t have to spend it, only keep it coming.` : `${w} for as long as it keeps coming in. It is used up every ten seconds.`}</p><dl><dt>Came in, per ten seconds</dt><dd>${fmt(s.fa?.[id] || 0, 1)}</dd><dt>Boost</dt><dd>${times(s.fl[id])}</dd></dl>`; };
@@ -44,6 +45,8 @@ btn('#tools .ts', 'only', 'filterVariant', 'Show one kind of cable (C)', () => o
 { const KEY = 'patchbay-tools', box = $('#tools'), b = el(`<button class="fold">${ico('chevronDown')}</button>`), show = v => { box.classList.toggle('folded', v); b.dataset.tip = v ? 'Show the tools' : 'Hide the tools. The keys keep working'; b.dataset.side = 'right'; b.setAttribute('aria-label', b.dataset.tip); b.setAttribute('aria-expanded', String(!v)); }; let v = small(); try { v = (localStorage.getItem(KEY) ?? (v ? '1' : '0')) === '1'; } catch { } show(v); b.onclick = () => { show(v = !v); try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { } }; box.append(b); }       // slides down into the arrow
 btn('#shop', 'print', 'floorPlan', 'Blueprints (B)', () => panel('print')); btn('#shop', 'reboot', 'restart', 'Restart the universe', () => panel('reboot')); btn('#shop', 'shop', 'creation', 'Spark shop', () => panel('shop')); btn('#shop', 'up', 'cartOutline', 'Upgrades (E)', () => panel('up'));
 export function pause(v = !ui.paused) { ui.paused = v; cls(B.pause.b, 'on', v); document.body.classList.toggle('paused', v); tune(); if (v) toast({ i: 'pause', t: 'Paused', d: 'Everything waits until you press it again.' }); }
+// the dot on the cog: is the server there? In words too, for whoever can't tell green from red
+{ const c = B.set.b, d = el('<i class="dot"></i>'), T = { on: 'server online', off: 'server offline', no: 'the server isn\'t saving' }, show = () => { const s = state(); c.dataset.s = s; put(d, s === 'off' || s === 'no' ? '!' : ''); c.dataset.tip = 'Settings and saved games' + (T[s] ? ', ' + T[s] : ''); c.setAttribute('aria-label', c.dataset.tip); }; c.append(d); show(); on('link', show); }
 const canUp = g => Object.values(UP).some(u => !(g.s.up[u.id] >= u.max) && u.max === 1 && rules.upSeen(g, u) && g.have('money') >= rules.upCost(g, u)), many = (b, n) => { put(b.n, n > 0 ? (n > 99 ? '99' : String(n)) : ''); cls(b.b, 'has', n > 0); };
 export const claims = g => [Object.values(g.s.aw).filter(x => x === 1).length, ORDERS.filter(o => g.s.od[o.id] >= o.q && !g.s.od['x_' + o.id]).length];
 const ROOM = {}; let bt = 0; function badges() {
@@ -104,8 +107,8 @@ on('changed', () => { if (ui.g) goal(); });
 on('placed', () => { if (gi < 26 && !ui.g.s.set.goal) setTimeout(() => { goal(); const c = trayOpen(); if (c && c !== 'find' && part(gi)?.cat !== c) tray(null); }, 300); });
 
 // ---- time saved up while you were away ----
-const nb = $('#night'); nb.onclick = () => { const s = ui.g.s; s.night = s.night ? 0 : 1; nightly(); };
-function nightly() { const s = ui.g.s; nb.hidden = !(s.rest > 1); if (nb.hidden) return; cls(nb, 'on', s.night); putH(nb, `${ico(s.night ? 'fastForward' : 'weatherNight')}<span><b>${s.night ? 'Five times as fast' : 'Night shift'}</b><small>${clock(s.rest)} left</small></span>`); nb.dataset.tip = s.night ? 'Press to save the rest for later' : 'Time you were away, saved up. Press to make everything go five times as fast while it lasts.'; }
+const nb = $('#night'); nb.onclick = () => { const g = ui.g; g.s.night = FAST[g.haste > 1 ? FAST.indexOf(g.haste) + 1 : 0] || 0; slow(); };         // round and round: 2, 5, 10, 25, and off again
+function nightly() { const g = ui.g, s = g.s, h = g.haste, on = h > 1, next = FAST[on ? FAST.indexOf(h) + 1 : 0]; nb.hidden = !(s.rest > 1); if (nb.hidden) return; cls(nb, 'on', on); putH(nb, `${ico(on ? 'fastForward' : 'weatherNight')}<span><b>${on ? h + 'x as fast' : 'Night shift'}</b><small><i>${on ? h + 'x ' : ''}</i>${clock(g.lasts)} left</small></span><span class="pips">${FAST.map(f => `<i${f <= h ? ' class="on"' : ''}></i>`).join('')}</span>`); nb.dataset.tip = on ? next ? `Press for ${next}x. The faster, the sooner it's used up: it earns you the same` : 'Press to stop, and save the rest for later' : 'Time you were away, saved up. Press to make everything go faster while it lasts: 2x, 5x, 10x, 25x, and off again.'; nb.setAttribute('aria-label', `Night shift: ${on ? h + ' times as fast' : 'off'}`); }
 
 // ---- the little spark that wanders over the desk ----
 let sp = null; const spark = $('#spark'); spark.innerHTML = ico('creation'); spark.onpointerdown = e => { e.stopPropagation(); if (!sp) return; const x = rules.catchSpark(ui.g), r = spark.getBoundingClientRect(); floatUp(r.left + 20, r.top, '+' + x, 'var(--spark)'); emit('caught'); sp = null; spark.classList.add('got'); setTimeout(() => { spark.hidden = true; spark.classList.remove('got'); }, 350); ui.g.s.sparkAt = 70 + Math.random() * 80; };

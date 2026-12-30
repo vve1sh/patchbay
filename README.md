@@ -87,6 +87,13 @@ The server decides who's outside by the address and by the headers a tunnel or p
 
 ## New in 0.4
 
+**0.4.3:** your own colours, a server light and a faster night shift.
+
+- **Pick your colours.** Settings has eight backgrounds and eight accents, and one of your own for both. Everything follows, and it stays easy to read whatever you choose.
+- **Plain module names.** The white labels behind them are gone.
+- **Is the server there?** The dot on the cog says so: green for online, red for offline. Settings tells you when your game was last saved there, and has a button to save it to a file. When the server comes back, your game goes there by itself.
+- **Night shift at 2x, 5x, 10x or 25x.** Press it to go round. The faster it goes, the sooner it's used up, so an hour earns the same at every speed.
+
 **0.4.2:** cables that belong together run together.
 
 - **Streams.** Cables of one kind to the same module join into one line and split at the plugs. Other cables to that module run right beside it, through the same gap.
@@ -138,6 +145,8 @@ Plain JavaScript and plain Python. No framework, no build step, no packages.
 | `site/js/m/*.js` | The modules themselves. `content.js`: everything you can buy or find out. `awards.js`: awards and next steps. `rules.js`: what it all does |
 | `site/js/ui/*.js` | The screen. Modules close by are real elements, far away they're painted on a canvas. Cables are always painted |
 | `site/js/ui/ways.js` | Which way a cable goes. It lists the sensible ways, joins cables into streams, and takes the cheapest one. `stream.js`: what's in a stream |
+| `site/js/ui/theme.js` | Your colours: every shade follows from one background and one accent |
+| `site/js/ui/link.js` | Is the server there, and does it keep your game? |
 | `site/js/weigh.js` | Tries every upgrade on a copy of the game, in a worker of its own |
 | `server.py`, `people.py` | The files and the saved games. Invite codes, the database and the admin |
 

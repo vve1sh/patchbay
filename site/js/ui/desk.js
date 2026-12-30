@@ -9,6 +9,7 @@ import { plan } from './tidy.js';
 import { TILE, HALF, GAP,  wideOf, heightOf, portAt, all, node, frontOf, inner, endOf, hidden, why, link, linksAt, stale, check, plugsFor } from './view.js';
 import { face, says } from './paint.js';
 import { ui, on, emit, $, $$, el, ico, put, cls, css, esc, SHAPE, toast, menu, closeMenu, ask, hideTip, tipAt, floatUp, touch, clamp, small } from './dom.js';
+import { tone, see as glass } from './theme.js';
 import { through, canTake } from './loose.js';
 import { kindOf, kindText, kindPic, kinds, names, where, much, total, through as going, thick } from './stream.js';
 
@@ -109,18 +110,18 @@ let dull = 0, dullAt = 0;                                                      /
 function sheet() {
   dirty = false; const c = cx[0], g = ui.g, v = { x: Math.round(pan.v.x), y: Math.round(pan.v.y), z: pan.v.z }, z = v.z; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv[0].width, cv[0].height); c.setTransform(dpr * z, 0, 0, dpr * z, dpr * (v.x + M), dpr * (v.y + M)); base = v; drawnAt = now; slide(); dirty = false;
   const x0 = (-v.x - M) / z, y0 = (-v.y - M) / z, x1 = x0 + (vw + 2 * M) / z, y1 = y0 + (vh + 2 * M) / z, px = 1 / z / dpr;
-  for (const [st, al, lim] of [[HALF, .04, .4], [TILE, .085, .14]]) { if (z < lim) continue; c.beginPath(); for (let x = Math.ceil(x0 / st) * st; x < x1; x += st) { c.moveTo(x, y0); c.lineTo(x, y1); } for (let y = Math.ceil(y0 / st) * st; y < y1; y += st) { c.moveTo(x0, y); c.lineTo(x1, y); } c.lineWidth = px; c.strokeStyle = `rgba(226,238,229,${al})`; c.stroke(); }
+  for (const [st, al, lim] of [[HALF, .04, .4], [TILE, .085, .14]]) { if (z < lim) continue; c.beginPath(); for (let x = Math.ceil(x0 / st) * st; x < x1; x += st) { c.moveTo(x, y0); c.lineTo(x, y1); } for (let y = Math.ceil(y0 / st) * st; y < y1; y += st) { c.moveTo(x0, y); c.lineTo(x1, y); } c.lineWidth = px; c.strokeStyle = glass('grid', al); c.stroke(); }
   c.lineJoin = c.lineCap = 'round'; const see = []; routes(); for (const l of g.L) { const r = l.rt; l.see = !!r && r.x1 > x0 - 20 && r.x0 < x1 + 20 && r.y1 > y0 - 20 && r.y0 < y1 + 20; if (l.see) see.push([l, r]); }
   const F = shown ? l => shown.has(l) : cable ? l => l === cable : sel.size ? l => sel.has(frontOf(l.a)) || sel.has(frontOf(l.b)) : ui.only ? l => kindOf(g.N.get(l.a).O[l.o]) === ui.only : null, want = F ? 1 : 0; if (F) for (const l of g.L) l.dull = !F(l); if (dull !== want) { const k = Math.min(.1, (now - dullAt) / 1000) / .16; dullAt = now; dull = want ? Math.min(1, dull + k) : Math.max(0, dull - k); dirty = true; } else dullAt = now; if (!dull) for (const l of g.L) l.dull = false; else see.sort((a, b) => !!b[0].dull - !!a[0].dull);
-  const thin = z < .36; if (z > .55) { c.strokeStyle = 'rgba(4,12,8,.85)'; c.lineWidth = 8; for (const [l, r] of see) if (!l.born) c.stroke(r.path); for (const r of fat) if (r.ls.some(l => l.see && !l.born)) { c.lineWidth = r.w + 5.4; c.stroke(r.path); } }
+  const thin = z < .36; if (z > .55) { c.strokeStyle = glass('under', .85); c.lineWidth = 8; for (const [l, r] of see) if (!l.born) c.stroke(r.path); for (const r of fat) if (r.ls.some(l => l.see && !l.born)) { c.lineWidth = r.w + 5.4; c.stroke(r.path); } }
   for (const [l, r] of see) {
-    const o = g.N.get(l.a).O[l.o], bad = g.N.get(l.b).I[l.i].bad, col = l.col = linkColor(o), big = l === cable || hots.has(l) || sel.has(frontOf(l.a)) || sel.has(frontOf(l.b)); l.on = !!running(l); l.sh = linkShape(o); const al = bad ? .9 : big ? 1 : l.on ? .62 : .3, d = l.dull ? dull : 0; if (d) { c.strokeStyle = '#849a8d'; c.globalAlpha = .3 * d; c.lineWidth = 2.6 / (thin ? Math.max(.5, z * 2) : 1); c.setLineDash([]); c.stroke(r.path); if (d >= 1) continue; } c.strokeStyle = bad ? '#f87171' : col; c.globalAlpha = al * (1 - d); c.lineWidth = (l === cable ? 5 : big ? 3.6 : 2.6) / (thin ? Math.max(.5, z * 2) : 1); c.setLineDash(bad ? [7, 8] : []);
+    const o = g.N.get(l.a).O[l.o], bad = g.N.get(l.b).I[l.i].bad, col = l.col = linkColor(o), big = l === cable || hots.has(l) || sel.has(frontOf(l.a)) || sel.has(frontOf(l.b)); l.on = !!running(l); l.sh = linkShape(o); const al = bad ? .9 : big ? 1 : l.on ? .62 : .3, d = l.dull ? dull : 0; if (d) { c.strokeStyle = tone.dim; c.globalAlpha = .3 * d; c.lineWidth = 2.6 / (thin ? Math.max(.5, z * 2) : 1); c.setLineDash([]); c.stroke(r.path); if (d >= 1) continue; } c.strokeStyle = bad ? '#f87171' : col; c.globalAlpha = al * (1 - d); c.lineWidth = (l === cable ? 5 : big ? 3.6 : 2.6) / (thin ? Math.max(.5, z * 2) : 1); c.setLineDash(bad ? [7, 8] : []);
     if (l.born) { const k = clamp((now - l.born) / 320, 0, 1); if (k >= 1) l.born = 0; else { c.setLineDash([r.len * (1 - (1 - k) ** 3), 1e5]); } dirty = true; } c.stroke(r.path);
   }
   c.setLineDash([]); for (const r of fat) {                                     // the more cables on one line, the thicker it gets
     if (!r.ls.some(l => l.see) || r.ls.some(l => l.born)) continue; const grey = r.ls.filter(l => l.dull).length ? dull : 0; if (grey >= 1 || r.ls.every(l => g.N.get(l.b).I[l.i].bad)) continue; c.strokeStyle = r.ls[0].col; c.globalAlpha = (r.ls.every(l => hots.has(l)) ? .95 : r.ls.some(l => l.on) ? .6 : .28) * (1 - grey); c.lineWidth = r.w / (thin ? Math.max(.5, z * 2) : 1); c.stroke(r.path);
   }
-  c.globalAlpha = 1; if (cable?.see) { c.fillStyle = '#08150e'; c.strokeStyle = cable.col; c.lineWidth = 2.4; for (const p of cable.pts || []) { c.beginPath(); c.arc(p[0], p[1], 6.5, 0, 7); c.fill(); c.stroke(); } }
+  c.globalAlpha = 1; if (cable?.see) { c.fillStyle = tone.bg; c.strokeStyle = cable.col; c.lineWidth = 2.4; for (const p of cable.pts || []) { c.beginPath(); c.arc(p[0], p[1], 6.5, 0, 7); c.fill(); c.stroke(); } }
 }
 function flow(t) {                                                            // little shapes that travel along
   const c = cx[1], v = pan.v, z = v.z, g = ui.g; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cv[1].width, cv[1].height); if (!ui.fx || z < .2) return; const q = dpr * z, ox = dpr * Math.round(v.x), oy = dpr * Math.round(v.y), X = cv[1].width, Y = cv[1].height, px = Math.max(9, Math.round((z < .5 ? 26 : 22) * q / 3) * 3), h = px / 2; let left = 1400; const wide = (g.L.length > 180 ? 1.7 : 1) * (z < .5 ? 1.35 : 1);
@@ -137,7 +138,7 @@ addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; sp
 export function frame(t, dt) {
   now = t * 1000; const mv = pan.tick(dt), was = shifted; if (tug?.edge || act?.edge) edge(dt); if (shifted) { shifted = false; place(); if (base && !dirty) slide(); } else if (!mv && base && base.z !== pan.v.z) dirty = true;
   if (rough && !act) dirty = true;                                                // let go: now the cables are laid properly
-  if (dirty) { cull(); sheet(); faces = true; } else if (wait.length) more(touch.matches ? 3 : 6); if (faces) paint(); glow(); if (++tick % ui.skip === 0 || mv || was) flow(t); if (!far) { const g = ui.g, sp = ui.paused ? 0 : (g.k.time || 1) * (g.s.night && g.s.rest > 0 ? 5 : 1); for (const k of cards.values()) if (k.see && k.bar) motion(k, dt, sp); }
+  if (dirty) { cull(); sheet(); faces = true; } else if (wait.length) more(touch.matches ? 3 : 6); if (faces) paint(); glow(); if (++tick % ui.skip === 0 || mv || was) flow(t); if (!far) { const g = ui.g, sp = ui.paused ? 0 : (g.k.time || 1) * g.haste; for (const k of cards.values()) if (k.see && k.bar) motion(k, dt, sp); }
 }
 ui.skip = 1;
 
