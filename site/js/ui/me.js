@@ -1,7 +1,7 @@
 // Who is playing. At home, or without a server: the owner, and nothing here does anything. With an invite code: a guest, with saved games of their own.
 let w = null; try { const r = await fetch('me', { signal: AbortSignal.timeout(4000) }); if (r.ok) w = await r.json(); } catch { }
 const LAST = 'patchbay-who'; if (w && typeof w.id === 'string') { try { localStorage.setItem(LAST, JSON.stringify({ id: w.id, name: w.name, guest: w.guest, owner: w.owner })); } catch { } } else { w = null; try { w = JSON.parse(localStorage.getItem(LAST)); } catch { } }
-export const me = { id: 'home', name: '', guest: false, admin: false, login: false, new: 0, owner: 'the owner', at: '', ...w };
+export const me = { id: 'home', name: '', guest: false, admin: false, login: false, new: 0, news: null, owner: 'the owner', at: '', ...w };
 export const key = me.id === 'home' ? 'patchbay-' : `patchbay-${me.id}-`;            // two people on one browser don't get each other's desk
 export const post = async (u, b) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}), signal: AbortSignal.timeout(8000) }); return [r.status, await r.json().catch(() => ({}))]; };
 
