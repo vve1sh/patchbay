@@ -47,10 +47,10 @@ addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; co
 addEventListener('pointerdown', e => { hideTip(); if (e.pointerType !== 'touch') return; const n = e.target.closest?.('[data-tip],[data-tt]'); if (n) { const x = e.clientX, y = e.clientY; tipFor = n; tipT = setTimeout(() => showTip(n), 480); const stop = v => { if (v.type !== 'pointermove' || Math.hypot(v.clientX - x, v.clientY - y) > 8) { clearTimeout(tipT); removeEventListener('pointermove', stop); removeEventListener('pointerup', stop); } }; addEventListener('pointermove', stop); addEventListener('pointerup', stop); } }, true);
 
 // ---- a small menu at the pointer ----
-export function closeMenu() { const m = $('#menu'); if (!m.hidden) { m.hidden = true; m.textContent = ''; } }
-export function menu(x, y, items, title) {
-  const m = $('#menu'); m.textContent = ''; if (title) m.append(el(`<div class="mt">${title}</div>`));
-  for (const it of items) { if (!it) continue; if (it === '-') { m.append(el('<hr>')); continue; } const [i, t, f, hint, c] = it, b = el(`<button${c ? ` class="${c}"` : ''}>${i ? (i.startsWith('<') ? i : ico(i)) : ''}<span>${esc(t)}</span>${hint ? `<kbd>${esc(hint)}</kbd>` : ''}</button>`); b.onclick = () => { closeMenu(); f(); }; m.append(b); }
+let gone = null; export function closeMenu() { const m = $('#menu'); if (!m.hidden) { m.hidden = true; m.textContent = ''; } const f = gone; gone = null; f?.(); }
+export function menu(x, y, items, title, bye) {                               // bye: when it's gone, whatever was pressed
+  closeMenu(); gone = bye || null; const m = $('#menu'); m.textContent = ''; if (title) m.append(el(`<div class="mt">${title}</div>`));
+  for (const it of items) { if (!it) continue; if (it === '-') { m.append(el('<hr>')); continue; } const [i, t, f, hint, c, over] = it, b = el(`<button${c ? ` class="${c}"` : ''}>${i ? (i.startsWith('<') ? i : ico(i)) : ''}<span>${esc(t)}</span>${hint ? `<kbd>${esc(hint)}</kbd>` : ''}</button>`); b.onclick = () => { closeMenu(); f(); }; if (over) b.onpointerenter = b.onfocus = over; m.append(b); }
   m.hidden = false; const w = m.offsetWidth, h = m.offsetHeight; m.style.left = clamp(x, 8, innerWidth - w - 8) + 'px'; m.style.top = clamp(y, 8, innerHeight - h - 8) + 'px'; hideTip();
 }
 addEventListener('pointerdown', e => { if (!e.target.closest?.('#menu')) closeMenu(); }, true);

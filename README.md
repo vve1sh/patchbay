@@ -87,6 +87,15 @@ The server decides who's outside by the address and by the headers a tunnel or p
 
 ## New in 0.4
 
+**0.4.2:** cables that belong together run together.
+
+- **Streams.** Cables of one kind to the same module join into one line and split at the plugs. Other cables to that module run right beside it, through the same gap.
+- **The more cables in a stream, the thicker the line.** Point at it and you see how much goes through.
+- **Press a stream** and choose which cable you mean, or pull them all out.
+- **See the way before you let go.** Pull a cable to a plug, and you see where it will run and which stream it joins.
+- **Show one kind only.** Press C and pick money, for example: all other cables go grey.
+- **Fixed:** the cable in your hand was invisible.
+
 **0.4.1.1:** a very dark forest green desk with soft white, and names on white labels. Rings on empty plugs breathe softly instead of jumping, and a plug without a cable gets its ring after a second and a half instead of twenty.
 
 **0.4.1:** the web version keeps a copy on your device, so it opens without internet and installs without an `.apk`. The Android app says what to do when Samsung's Auto Blocker stops an update.
@@ -102,7 +111,7 @@ The server decides who's outside by the address and by the headers a tunnel or p
 
 **0.3.1:** nothing on a module is ever cut off any more. A line that doesn't fit gets a touch smaller, then a shorter name, and then the least important number steps aside. A test tries it on every module with the longest numbers there are.
 
-- **Cables turn at the first point,** go round modules instead of under them, and get a lane each. A small model that was trained on nearly two hundred desks picks the way.
+- **Cables turn at the first point,** go round modules instead of under them, and get a lane each.
 - **Select something** and all other cables go grey.
 - **Half tiles.** Modules fit closer together, without empty strips.
 - **Vaccine lab:** finally something to do with viruses. It turns them into money, and into immunity: a bit more income for good.
@@ -128,11 +137,11 @@ Plain JavaScript and plain Python. No framework, no build step, no packages.
 | `site/js/engine.js` | Modules, plugs, cables, and how everything flows, ten times a second. Knows nothing about the screen |
 | `site/js/m/*.js` | The modules themselves. `content.js`: everything you can buy or find out. `awards.js`: awards and next steps. `rules.js`: what it all does |
 | `site/js/ui/*.js` | The screen. Modules close by are real elements, far away they're painted on a canvas. Cables are always painted |
-| `site/js/ui/ways.js` | Which way a cable goes. It lists the sensible ways, and a tiny network (`ways-net.js`) picks one |
+| `site/js/ui/ways.js` | Which way a cable goes. It lists the sensible ways, joins cables into streams, and takes the cheapest one. `stream.js`: what's in a stream |
 | `site/js/weigh.js` | Tries every upgrade on a copy of the game, in a worker of its own |
 | `server.py`, `people.py` | The files and the saved games. Invite codes, the database and the admin |
 
-**About the learning part.** A slow search works out the best way for every cable on made-up desks: few turns, no detours, nothing on top of anything else. The network learns to make the same choice at once. It agrees with the slow search in 83 of 100 cases, and its cables come out about 2% better than those of the hand-made sum it replaced. `python test/learn/learn.py` trains it again in about two minutes.
+**How cables find their way.** Every way has a price: length, bends, crossings, and how far it runs from its own stream. Going under a module costs more than anything else. A cable takes the cheapest way, and then every stream that's still spread out tries a few ways as a whole. Up to v0.4.1.1 a small network picked the way, but it chose for one cable at a time, and that's exactly what kept them apart.
 
 **Your own homelab in the game.** Three modules run on real numbers, if you give it some. Write `home/home.json` every minute or so: `{"at": 1798570000, "pps": 240, "day": "2026-12-29", "turned": 31, "got": 1204, "new": 3}`: the time, packets a second, visitors turned away today, and files that arrived (altogether, and in the last day). Without it those modules never show up. Guests never see them.
 

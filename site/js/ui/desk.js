@@ -1,5 +1,5 @@
 // The desk: cards you can move, cables you can plug, bend and pull out, groups, notes, copy, undo.
-import { MOD, CATS, fits, isRate, colorOf, shapeOf, kindName } from '../engine.js';
+import { MOD, CATS, fits, isRate, colorOf, shapeOf, kindName, kindIcon } from '../engine.js';
 import { fmt, BIG } from '../num.js';
 import { Pan } from './pan.js';
 import { route, near, bent } from './route.js';
@@ -10,10 +10,11 @@ import { TILE, HALF, GAP,  wideOf, heightOf, portAt, all, node, frontOf, inner, 
 import { face, says } from './paint.js';
 import { ui, on, emit, $, $$, el, ico, put, cls, css, esc, SHAPE, toast, menu, closeMenu, ask, hideTip, tipAt, floatUp, touch, clamp, small } from './dom.js';
 import { through, canTake } from './loose.js';
+import { kindOf, kindText, kindPic, kinds, names, where, much, total, through as going, thick } from './stream.js';
 
 const D = $('#desk'), pane = $('#pane'), back = $('#back'), light = $('#light'), world = $('#world'), cv = [$('#under'), $('#flow'), $('#over')], cx = cv.map(c => c.getContext('2d')), pull = $('#pull');
 const S = 20, snap = v => Math.round(v / S) * S, tile = v => Math.round(v / HALF) * HALF, cards = new Map(), OX = 1e5, FAR = touch.matches ? .42 : .5; export const sel = new Set(), ring = new Set();
-let dirty = true, faces = false, laid = 1, cable = null, hot = null, over = 0, ghost = null, tug = null, vw = 0, vh = 0, dpr = 1, now = 0, clip = null, undos = [], redos = [], far = 0, shifted = true, base = null, drawnAt = 0, M = 200, wait = [], wz = 0, sx = OX, sy = OX, looks = 0;
+let dirty = true, faces = false, laid = 1, cable = null, hot = null, hots = new Set(), shown = null, over = 0, ghost = null, tug = null, vw = 0, vh = 0, dpr = 1, now = 0, clip = null, undos = [], redos = [], far = 0, shifted = true, base = null, drawnAt = 0, M = 200, wait = [], wz = 0, sx = OX, sy = OX, looks = 0;
 export const born = l => { l.born = now || 1; }, redraw = () => { dirty = true; }, repaint = () => { faces = true; };
 export const pan = new Pan(D, { min: .1, max: 1.8, view: v => { v.x = clamp(v.x, -9e4, 9e4); v.y = clamp(v.y, -9e4, 9e4); shifted = true; }, pick, hover, click, begin: () => stopHold(), wheelPans: () => ui.g?.s.set.wheel === 'move' });
 // the cards sit in a space that really scrolls: a browser can move that along without looking at every card again
@@ -36,7 +37,7 @@ export const forget = () => { undos = []; redos = []; emit('undo'); };
 function settle(grown) {
   const N = all(), q = [...grown], on = (a, b) => b !== a && b.x < a.x + wideOf(a) && b.x + wideOf(b) > a.x && b.y < a.y + a.h && b.y + (b.h ??= heightOf(b)) > a.y; let left = 3000; while (q.length && left--) { const a = q.shift(), up = N.filter(b => on(a, b) && b.y < a.y && !grown.includes(a)); if (up.length) { a.y = Math.max(...up.map(b => b.y + b.h)); q.unshift(a); continue; } for (const b of N) if (on(a, b)) { b.y = a.y + a.h; q.push(b); } }
 }
-export function changed() { const g = ui.g; g.graph(); check(g); stale(); const N = all(), on = new Set(N); for (const [i, k] of cards) if (!on.has(k.n)) { cards.delete(i); k.el.classList.add('gone'); setTimeout(() => k.el.remove(), 180); } for (const i of [...sel]) if (!on.has(node(i))) sel.delete(i); if (cable && !g.L.includes(cable)) cable = null; const grown = []; for (const n of N) { const h = heightOf(n); if (n.h && h > n.h) grown.push(n); n.h = h; } if (grown.length) settle(grown); boxes(); laid++; dirty = true; showSel(); emit('changed'); }
+export function changed() { const g = ui.g; g.graph(); check(g); stale(); const N = all(), on = new Set(N); for (const [i, k] of cards) if (!on.has(k.n)) { cards.delete(i); k.el.classList.add('gone'); setTimeout(() => k.el.remove(), 180); } for (const i of [...sel]) if (!on.has(node(i))) sel.delete(i); if (cable && !g.L.includes(cable)) cable = null; if (ui.only && !kinds().some(([k]) => k === ui.only)) ui.only = ''; const grown = []; for (const n of N) { const h = heightOf(n); if (n.h && h > n.h) grown.push(n); n.h = h; } if (grown.length) settle(grown); boxes(); laid++; dirty = true; showSel(); emit('changed'); }
 // games from before the tiles: every module to the nearest whole tile, in the same arrangement, and nothing on top of anything else
 export function retile(g) {
   if (g.s.tile > 1) return; if (g.s.tile) return closeUp(g); g.s.tile = 2; stale(); const N = [...g.N.values()].sort((a, b) => a.y - b.y || a.x - b.x), done = [], gs = g.s.groups.map(b => [b, inside(b)]); if (N.length) { const X = [...N].sort((a, b) => a.x - b.x), x0 = X[0].x; for (const n of N) { n.x = tile(n.x); n.y = tile(n.y); n.h = heightOf(n); }
@@ -85,17 +86,18 @@ const sprites = new Map();
 function sprite(k, c, px) {                                                    // every little shape is painted once for each size, with its glow, and then only copied
   const id = k + c + px; let s = sprites.get(id); if (s) return s; if (sprites.size > 900) sprites.clear(); s = document.createElement('canvas'); s.width = s.height = px; const x = s.getContext('2d'); x.scale(px / 48, px / 48); const g = x.createRadialGradient(24, 24, 1, 24, 24, 23); g.addColorStop(0, c + '66'); g.addColorStop(.45, c + '22'); g.addColorStop(1, c + '00'); x.fillStyle = g; x.fillRect(0, 0, 48, 48); x.translate(13.8, 13.8); x.scale(1.02, 1.02); const p = new Path2D(SHAPE[k]); x.fillStyle = c; x.fill(p); x.fillStyle = 'rgba(255,255,255,.45)'; x.fill(p); sprites.set(id, s); return s;
 }
-const linkColor = (l, o) => { const k = o.k === 'stock' || o.k === 'cur' || o.k === 'neuron' || o.k === 'item' ? (o.v ? o.v.id : o.k) : o.k; return colorOf(k); }, linkShape = o => shapeOf(o.v && !isRate(o.k) ? (['file', 'src', 'link'].includes(o.v.id) ? o.v.id : o.v.id) : o.k);
+const linkColor = o => colorOf(kindOf(o)), linkShape = o => shapeOf(o.v && !isRate(o.k) ? (['file', 'src', 'link'].includes(o.v.id) ? o.v.id : o.v.id) : o.k);
 // Works out the way of every cable that needs it: one of its ends moved, or the desk around it changed. The rest stays exactly where it was
-let laidAt = -1, stood = ''; function routes() {
-  const g = ui.g, C = [], todo = [], K = new Map(); let any = laidAt !== laid, again = false; if (any) { laidAt = laid; const now = all().map(n => n.x + ',' + n.y + ',' + (n.h ??= heightOf(n))).join(); again = now !== stood; stood = now; }
+let fat = [], last = null, laidAt = -1, stood = '', near1 = new Map(), rough = false; function routes() {
+  const g = ui.g, C = [], todo = [], K = new Map(); const quick = !!act, near2 = new Map(); let any = laidAt !== laid || rough && !quick, again = false; if (any) { laidAt = laid; const now = all().map(n => n.x + ',' + n.y + ',' + (n.h ??= heightOf(n))).join(); again = now !== stood; if (!quick) stood = now; }
   for (const l of g.L) {
-    const A = hidden(l) ? null : endOf(l, 'o'), B = A && endOf(l, 'i'); if (!A || !B) { if (l.rt) { l.rt = l.way = null; any = true; } continue; } const [a, o] = A, [b, i] = B, p = portAt(a, 'o', o), q = portAt(b, 'i', i), key = p + ',' + q + (l.pts?.length ? ';' + l.pts.join(';') : ''), w = l.way ??= {}; w.l = l; w.a = a; w.b = b; w.net = a.i + ':' + o; C.push(w);
+    const A = hidden(l) ? null : endOf(l, 'o'), B = A && endOf(l, 'i'); if (!A || !B) { if (l.rt) { l.rt = l.way = null; any = true; } continue; } const [a, o] = A, [b, i] = B, p = portAt(a, 'o', o), q = portAt(b, 'i', i), key = p + ',' + q + (l.pts?.length ? ';' + l.pts.join(';') : ''), w = l.way ??= {}; w.l = l; w.a = a; w.b = b; w.net = a.i + ':' + o; w.kind = kindOf(a.O[o]); C.push(w); const V = b.i + '|' + key + w.kind, u = a.i + ':' + o; near2.set(b.i, (near2.get(b.i) || '') + V); near2.set(u, (near2.get(u) || '') + V); w.dst = b.i;
     if (w.key !== key) { any = true; w.key = key; [w.x1, w.y1] = p; [w.x2, w.y2] = q; w.C = l.pts?.length ? bent(...p, ...q, l.pts) : null; w.P = simple(...p, ...q); todo.push(w); } else if (again && !w.C && (w.P.length > 4 || w.P.length === 4 && (w.P[1][0] !== w.x1 + OUT || w.bad))) todo.push(w);
   }
-  if (!any) return; const cards = all().map(n => { const c = { x: n.x, y: n.y, w: wideOf(n), h: n.h ??= heightOf(n) }; K.set(n, c); return c; }); for (const w of C) { w.A = K.get(w.a); w.B = K.get(w.b); }
+  if (quick) { if (!any) return; rough = true; } else { rough = false; if (!any) for (const [k, v] of near2) if (near1.get(k) !== v) { any = true; break; } if (!any) return; const T = new Set(todo); for (const w of C) if (!w.C && !T.has(w) && (near1.get(w.dst) !== near2.get(w.dst) || near1.get(w.net) !== near2.get(w.net))) todo.push(w); near1 = near2; }      // a stream is laid as a whole: one cable more or less, and the others look again
+  const cards = all().map(n => { const c = { x: n.x, y: n.y, w: wideOf(n), h: n.h ??= heightOf(n) }; K.set(n, c); return c; }); for (const w of C) { w.A = K.get(w.a); w.B = K.get(w.b); }
   if (again) for (const w of C) if (!w.C && !todo.includes(w) && blocked(w, cards)) todo.push(w);
-  choose(cards, C, todo, undefined, todo.length > 200 ? 1 : 2); lanes(cards, C); for (const w of C) { const Q = w.C || w.Q, k = Q.join(';'); if (w.drawn !== k || !w.l.rt) { w.drawn = k; w.l.rt = route(Q); } }
+  choose(cards, C, todo, quick || todo.length > 200 ? 1 : 2, quick); lanes(cards, C); for (const w of C) { const Q = w.C || w.Q, k = Q.join(';'); if (w.drawn !== k || !w.l.rt) { w.drawn = k; w.l.rt = route(Q); } } fat = thick(C); last = { C, cards };
 }
 const blocked = (w, cards) => { const P = w.P; for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], l = Math.min(a, c), r = Math.max(a, c), t = Math.min(b, d), u = Math.max(b, d); for (const o of cards) if (o !== w.A && o !== w.B && r > o.x + 4 && l < o.x + o.w - 4 && u > o.y + 4 && t < o.y + o.h - 4) return true; } return false; };
 const running = l => { const g = ui.g, a = g.N.get(l.a), o = a?.O[l.o], p = g.N.get(l.b)?.I[l.i]; if (!o || !p || p.bad || a.off) return 0; return isRate(o.k) ? (o.smart ? o.smart.get(l) ?? 0 : o.val) > 0 ? -1 : 0 : p.fl > 0 ? p.fl : 0; };
@@ -109,13 +111,16 @@ function sheet() {
   const x0 = (-v.x - M) / z, y0 = (-v.y - M) / z, x1 = x0 + (vw + 2 * M) / z, y1 = y0 + (vh + 2 * M) / z, px = 1 / z / dpr;
   for (const [st, al, lim] of [[HALF, .04, .4], [TILE, .085, .14]]) { if (z < lim) continue; c.beginPath(); for (let x = Math.ceil(x0 / st) * st; x < x1; x += st) { c.moveTo(x, y0); c.lineTo(x, y1); } for (let y = Math.ceil(y0 / st) * st; y < y1; y += st) { c.moveTo(x0, y); c.lineTo(x1, y); } c.lineWidth = px; c.strokeStyle = `rgba(226,238,229,${al})`; c.stroke(); }
   c.lineJoin = c.lineCap = 'round'; const see = []; routes(); for (const l of g.L) { const r = l.rt; l.see = !!r && r.x1 > x0 - 20 && r.x0 < x1 + 20 && r.y1 > y0 - 20 && r.y0 < y1 + 20; if (l.see) see.push([l, r]); }
-  const F = cable ? l => l === cable : sel.size ? l => sel.has(frontOf(l.a)) || sel.has(frontOf(l.b)) : null, want = F ? 1 : 0; if (F) for (const l of g.L) l.dull = !F(l); if (dull !== want) { const k = Math.min(.1, (now - dullAt) / 1000) / .16; dullAt = now; dull = want ? Math.min(1, dull + k) : Math.max(0, dull - k); dirty = true; } else dullAt = now; if (!dull) for (const l of g.L) l.dull = false; else see.sort((a, b) => !!b[0].dull - !!a[0].dull);
-  const thin = z < .36; if (z > .55) { c.strokeStyle = 'rgba(4,12,8,.85)'; c.lineWidth = 8; for (const [l, r] of see) if (!l.born) c.stroke(r.path); }
+  const F = shown ? l => shown.has(l) : cable ? l => l === cable : sel.size ? l => sel.has(frontOf(l.a)) || sel.has(frontOf(l.b)) : ui.only ? l => kindOf(g.N.get(l.a).O[l.o]) === ui.only : null, want = F ? 1 : 0; if (F) for (const l of g.L) l.dull = !F(l); if (dull !== want) { const k = Math.min(.1, (now - dullAt) / 1000) / .16; dullAt = now; dull = want ? Math.min(1, dull + k) : Math.max(0, dull - k); dirty = true; } else dullAt = now; if (!dull) for (const l of g.L) l.dull = false; else see.sort((a, b) => !!b[0].dull - !!a[0].dull);
+  const thin = z < .36; if (z > .55) { c.strokeStyle = 'rgba(4,12,8,.85)'; c.lineWidth = 8; for (const [l, r] of see) if (!l.born) c.stroke(r.path); for (const r of fat) if (r.ls.some(l => l.see && !l.born)) { c.lineWidth = r.w + 5.4; c.stroke(r.path); } }
   for (const [l, r] of see) {
-    const o = g.N.get(l.a).O[l.o], bad = g.N.get(l.b).I[l.i].bad, col = l.col = linkColor(l, o), big = l === cable || l === hot || sel.has(frontOf(l.a)) || sel.has(frontOf(l.b)); l.on = !!running(l); l.sh = linkShape(o); const al = bad ? .9 : big ? 1 : l.on ? .62 : .3, d = l.dull ? dull : 0; if (d) { c.strokeStyle = '#849a8d'; c.globalAlpha = .3 * d; c.lineWidth = 2.6 / (thin ? Math.max(.5, z * 2) : 1); c.setLineDash([]); c.stroke(r.path); if (d >= 1) continue; } c.strokeStyle = bad ? '#f87171' : col; c.globalAlpha = al * (1 - d); c.lineWidth = (l === cable ? 5 : big ? 3.6 : 2.6) / (thin ? Math.max(.5, z * 2) : 1); c.setLineDash(bad ? [7, 8] : []);
+    const o = g.N.get(l.a).O[l.o], bad = g.N.get(l.b).I[l.i].bad, col = l.col = linkColor(o), big = l === cable || hots.has(l) || sel.has(frontOf(l.a)) || sel.has(frontOf(l.b)); l.on = !!running(l); l.sh = linkShape(o); const al = bad ? .9 : big ? 1 : l.on ? .62 : .3, d = l.dull ? dull : 0; if (d) { c.strokeStyle = '#849a8d'; c.globalAlpha = .3 * d; c.lineWidth = 2.6 / (thin ? Math.max(.5, z * 2) : 1); c.setLineDash([]); c.stroke(r.path); if (d >= 1) continue; } c.strokeStyle = bad ? '#f87171' : col; c.globalAlpha = al * (1 - d); c.lineWidth = (l === cable ? 5 : big ? 3.6 : 2.6) / (thin ? Math.max(.5, z * 2) : 1); c.setLineDash(bad ? [7, 8] : []);
     if (l.born) { const k = clamp((now - l.born) / 320, 0, 1); if (k >= 1) l.born = 0; else { c.setLineDash([r.len * (1 - (1 - k) ** 3), 1e5]); } dirty = true; } c.stroke(r.path);
   }
-  c.setLineDash([]); c.globalAlpha = 1; if (cable?.see) { c.fillStyle = '#08150e'; c.strokeStyle = cable.col; c.lineWidth = 2.4; for (const p of cable.pts || []) { c.beginPath(); c.arc(p[0], p[1], 6.5, 0, 7); c.fill(); c.stroke(); } }
+  c.setLineDash([]); for (const r of fat) {                                     // the more cables on one line, the thicker it gets
+    if (!r.ls.some(l => l.see) || r.ls.some(l => l.born)) continue; const grey = r.ls.filter(l => l.dull).length ? dull : 0; if (grey >= 1 || r.ls.every(l => g.N.get(l.b).I[l.i].bad)) continue; c.strokeStyle = r.ls[0].col; c.globalAlpha = (r.ls.every(l => hots.has(l)) ? .95 : r.ls.some(l => l.on) ? .6 : .28) * (1 - grey); c.lineWidth = r.w / (thin ? Math.max(.5, z * 2) : 1); c.stroke(r.path);
+  }
+  c.globalAlpha = 1; if (cable?.see) { c.fillStyle = '#08150e'; c.strokeStyle = cable.col; c.lineWidth = 2.4; for (const p of cable.pts || []) { c.beginPath(); c.arc(p[0], p[1], 6.5, 0, 7); c.fill(); c.stroke(); } }
 }
 function flow(t) {                                                            // little shapes that travel along
   const c = cx[1], v = pan.v, z = v.z, g = ui.g; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cv[1].width, cv[1].height); if (!ui.fx || z < .2) return; const q = dpr * z, ox = dpr * Math.round(v.x), oy = dpr * Math.round(v.y), X = cv[1].width, Y = cv[1].height, px = Math.max(9, Math.round((z < .5 ? 26 : 22) * q / 3) * 3), h = px / 2; let left = 1400; const wide = (g.L.length > 180 ? 1.7 : 1) * (z < .5 ? 1.35 : 1);
@@ -131,6 +136,7 @@ const glow = () => { if (!spot || touch.matches || !ui.fx) return; const a = Mat
 addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; spot = [e.clientX, e.clientY]; glow(); }, { passive: true, capture: true });
 export function frame(t, dt) {
   now = t * 1000; const mv = pan.tick(dt), was = shifted; if (tug?.edge || act?.edge) edge(dt); if (shifted) { shifted = false; place(); if (base && !dirty) slide(); } else if (!mv && base && base.z !== pan.v.z) dirty = true;
+  if (rough && !act) dirty = true;                                                // let go: now the cables are laid properly
   if (dirty) { cull(); sheet(); faces = true; } else if (wait.length) more(touch.matches ? 3 : 6); if (faces) paint(); glow(); if (++tick % ui.skip === 0 || mv || was) flow(t); if (!far) { const g = ui.g, sp = ui.paused ? 0 : (g.k.time || 1) * (g.s.night && g.s.rest > 0 ? 5 : 1); for (const k of cards.values()) if (k.see && k.bar) motion(k, dt, sp); }
 }
 ui.skip = 1;
@@ -138,23 +144,26 @@ ui.skip = 1;
 // ---- what the pointer has hold of ----
 let act = null; const free = 'button,input,select,textarea,label,.nodrag';
 const at = e => pan.world(e.clientX, e.clientY), findCable = (e, r) => { const [x, y] = at(e); let best = null, d = r / pan.v.z; for (const l of ui.g.L) if (l.see && l.rt) { const q = near(l.rt, x, y, d); if (q) { d = q.d; best = l; } } return best; };
+// every cable on the line under the pointer: one, or a whole stream. From the top down
+const cablesAt = (e, r) => { const l = findCable(e, r); if (!l) return []; const [x, y] = at(e), d = near(l.rt, x, y, r / pan.v.z)?.d ?? 0; return ui.g.L.filter(q => q === l || q.see && q.rt && q.way && l.way && q.way.bus === l.way.bus && (near(q.rt, x, y, d + 1)?.d ?? 1e9) < d + .6).sort((a, b) => a.way.y1 - b.way.y1 || a.way.y2 - b.way.y2); };
 function pick(e) {
   const t = e.target; if (ghost && e.button === 0) return { begin() { }, move: ev => ghostMove(ev), up: ev => ghostDrop(ev) }; const plug = t.closest('.plug'); if (plug) return pickPlug(+plug.closest('.card').dataset.i, plug.dataset.io, +plug.dataset.x, e);
   if (t.closest('.note textarea')) return false; const rs = t.closest('.rs'), tab = t.closest('.tab'); if (rs) return resize(rs.closest('.grp')); if (tab && !t.closest('button')) return dragGroup(tab.closest('.grp')); if (t.closest(free)) return e.pointerType === 'touch' && t.closest('button') ? null : false;
   const note = t.closest('.note'); if (note) return dragNote(note); const c = t.closest('.card'), loose = e.pointerType === 'touch' && ui.mode !== 'select'; if (c) return loose && !sel.has(+c.dataset.i) ? null : dragCard(+c.dataset.i, e); const q = plugNear(e); if (q) return pickPlug(q.i, q.io, q.x, e); const f = farAt(e); if (f) return loose && !sel.has(f.i) ? null : dragCard(f.i, e); if (e.shiftKey || ui.mode === 'select') return lasso(e);
-  if (cable) { const [x, y] = at(e), r = (e.pointerType === 'touch' ? 22 : 11) / pan.v.z, j = (cable.pts || []).findIndex(p => Math.hypot(p[0] - x, p[1] - y) < r); if (j >= 0) return bend(cable, j); if (findCable(e, e.pointerType === 'touch' ? 16 : 8) === cable) return bend(cable, -1, near(cable.rt, x, y, 40)); }
+  if (cable) { const [x, y] = at(e), r = (e.pointerType === 'touch' ? 22 : 11) / pan.v.z, j = (cable.pts || []).findIndex(p => Math.hypot(p[0] - x, p[1] - y) < r); if (j >= 0) return bend(cable, j); if (cablesAt(e, e.pointerType === 'touch' ? 16 : 8).includes(cable)) return bend(cable, -1, near(cable.rt, x, y, 40)); }
   return null;
 }
 function edge(dt) { const p = pan.at, m = 46, f = (v, max) => v < m ? (m - v) / m : v > max - m ? -(v - max + m) / m : 0, dx = clamp(f(p.x, vw), -1, 1), dy = clamp(f(p.y, vh), -1, 1); if (dx || dy) { pan.set(pan.v.x + dx * 700 * dt, pan.v.y + dy * 700 * dt, pan.v.z); (tug || act)?.again?.(); } }
 function hover(e) {
-  if (ghost) return ghostMove(e); if (e.pointerType === 'touch') return; const free = !e.target.closest?.('.card,.note,.tab,.rs'), q = free ? plugNear(e) : null, f = free && !q ? farAt(e) : null, l = free && !q && !f ? findCable(e, 7) : null, i = f?.i || 0;
-  if (l !== hot) { hot = l; dirty = true; } if (i !== over) { over = i; faces = true; hideTip(); if (f) { const [x, y] = pan.screen(f.x, f.y), z = pan.v.z; tipAt(() => `<b>${esc(f.d.n)}</b>${f.l ? `<p>Level ${f.l}</p>` : ''}${f.off ? '<p>Switched off</p>' : says(f) ? `<p class="bad">${esc(f.stop || f.why)}</p>` : ''}<p>${esc(f.d.d || '')}</p>`, { left: x, top: y, width: wideOf(f) * z, right: x + wideOf(f) * z, bottom: y + f.h * z, height: f.h * z }); } } D.style.cursor = q ? 'crosshair' : f ? 'grab' : l ? 'pointer' : '';
+  if (ghost) return ghostMove(e); if (e.pointerType === 'touch') return; const free = !e.target.closest?.('.card,.note,.tab,.rs'), q = free ? plugNear(e) : null, f = free && !q ? farAt(e) : null, L = free && !q && !f && !tug ? cablesAt(e, 7) : [], l = L[0] || null, i = f?.i || 0;
+  if (tug) return; const was = hots; if (L.length !== was.size || L.some(l => !was.has(l))) { hot = l; hots = new Set(L); dirty = true; hideTip(); if (l) { const x = e.clientX, y = e.clientY; tipAt(() => cableTip(L.filter(l => ui.g.L.includes(l))), { left: x, right: x, width: 0, top: y - 6, bottom: y + 14, height: 20 }); } } if (i !== over) { over = i; faces = true; hideTip(); if (f) { const [x, y] = pan.screen(f.x, f.y), z = pan.v.z; tipAt(() => `<b>${esc(f.d.n)}</b>${f.l ? `<p>Level ${f.l}</p>` : ''}${f.off ? '<p>Switched off</p>' : says(f) ? `<p class="bad">${esc(f.stop || f.why)}</p>` : ''}<p>${esc(f.d.d || '')}</p>`, { left: x, top: y, width: wideOf(f) * z, right: x + wideOf(f) * z, bottom: y + f.h * z, height: f.h * z }); } } D.style.cursor = q ? 'crosshair' : f ? 'grab' : l ? 'pointer' : '';
 }
 // a cable in your hand, and a press somewhere: the first plug that fits there, or what could go there
 function land(e) { const t = target(e); if (t) { join(tug, t.i, t.io, t.x); return; } if (overCard(e)) return tugOff(); whatFits(tug, e); }
 function click(e, button, t) {
-  if (button === 2) return context(e, t); if (button !== 0 || t.closest?.(free)) return; if (tug?.armed) return land(e); const c = t.closest?.('.card'), i = c ? +c.dataset.i : farAt(e)?.i; if (i) return select([i]); const l = findCable(e, e.pointerType === 'touch' ? 18 : 8); if (l) { pickNone(); cable = l; dirty = true; cableBar(e); return; } pickNone();
+  if (button === 2) return context(e, t); if (button !== 0 || t.closest?.(free)) return; if (tug?.armed) return land(e); const c = t.closest?.('.card'), i = c ? +c.dataset.i : farAt(e)?.i; if (i) return select([i]); const L = cablesAt(e, e.pointerType === 'touch' ? 18 : 8); if (L.length) { pickNone(); return press(e, L); } pickNone();
 }
+export const chosen = () => cable;
 export function pickNone() { sel.clear(); cable = null; dirty = true; showSel(); }
 export function select(ids, add) { if (!add) sel.clear(); for (const i of ids) sel.add(i); cable = null; dirty = true; showSel(); }
 function showSel() { for (const [i, k] of cards) cls(k.el, 'sel', sel.has(i)); emit('sel'); }
@@ -185,7 +194,7 @@ function pickPlug(i, io, x, e) {
 }
 const overCard = e => far ? farAt(e) : document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest?.('.card'))?.closest('.card');
 function tugOn(from, old) {
-  const g = ui.g, n = node(from.i), p = from.io === 'o' ? n.O[from.x] : n.I[from.x]; tug = { ...from, c: colorOf(p.k === 'stock' && p.v ? p.v.id : p.k) }; D.classList.add('tugging'); pull.hidden = false; css(pull, '--c', tug.c); hideTip(); faces = true; const back = from.io === 'o'; tug.can = new Set(); for (const m of all()) if ((back ? m.I : m.O).some((_, x) => !(back ? why(from.i, from.x, m.i, x) : why(m.i, x, from.i, from.x)))) tug.can.add(m.i);
+  const g = ui.g, n = node(from.i), p = from.io === 'o' ? n.O[from.x] : n.I[from.x]; tug = { ...from, c: colorOf(p.k === 'stock' && p.v ? p.v.id : p.k) }; D.classList.add('tugging'); pull.removeAttribute('hidden'); css(pull, '--c', tug.c); hideTip(); faces = true; const back = from.io === 'o'; tug.can = new Set(); for (const m of all()) if ((back ? m.I : m.O).some((_, x) => !(back ? why(from.i, from.x, m.i, x) : why(m.i, x, from.i, from.x)))) tug.can.add(m.i);
   for (const k of cards.values()) { if (!k.see) continue; let any = false; const io = from.io === 'o' ? 'i' : 'o', L = io === 'i' ? k.I : k.O; for (const r of [...k.I, ...k.O]) cls(r.p, 'fit', 0); L.forEach((r, x) => { const ok = !(from.io === 'o' ? why(from.i, from.x, k.n.i, x) : why(k.n.i, x, from.i, from.x)); cls(r.p, 'fit', ok); any ||= ok; }); cls(k.el, 'nofit', !any && k.n.i !== from.i); }
 }
 function target(e) {                                                          // the plug under the pointer, or the first one that fits on the card under it
@@ -195,9 +204,15 @@ function target(e) {                                                          //
 }
 function tugMove(e) {
   if (!tug) return; const n = node(tug.i); if (!n) return tugOff(); const a = portAt(n, tug.io, tug.x), t = target(e), b = t ? portAt(node(t.i), t.io, t.x) : at(e); if (tug.aim?.i !== t?.i || tug.aim?.x !== t?.x) { plugOf(tug.aim?.i, tug.aim?.io, tug.aim?.x)?.classList.remove('aim'); tug.aim = t; plugOf(t?.i, t?.io, t?.x)?.classList.add('aim'); }
-  const [p, q] = tug.io === 'o' ? [a, b] : [b, a], r = route(simple(...p, ...q)); $('path', pull).setAttribute('d', 'M' + r.p.map(w => { const [x, y] = pan.screen(...w); return x.toFixed(1) + ' ' + y.toFixed(1); }).join('L')); $('path', pull).setAttribute('stroke-width', Math.max(1.5, 3.4 * pan.v.z)); tug.again = () => tugMove({ clientX: pan.at.x, clientY: pan.at.y });
+  const [p, q] = tug.io === 'o' ? [a, b] : [b, a], r = (t && preview(t)) || route(simple(...p, ...q)); if (!t && hots.size) { hots = new Set(); dirty = true; } $('path', pull).setAttribute('d', 'M' + r.p.map(w => { const [x, y] = pan.screen(...w); return x.toFixed(1) + ' ' + y.toFixed(1); }).join('L')); $('path', pull).setAttribute('stroke-width', Math.max(1.5, 3.4 * pan.v.z)); tug.again = () => tugMove({ clientX: pan.at.x, clientY: pan.at.y });
 }
-export function tugOff() { if (!tug) return; tug = null; faces = true; D.classList.remove('tugging'); pull.hidden = true; $$('.plug.fit,.plug.aim', world).forEach(p => p.classList.remove('aim')); for (const k of cards.values()) { cls(k.el, 'nofit', 0); for (const r of [...k.I, ...k.O]) cls(r.p, 'fit', 0); } }
+// where the cable in your hand would run if you let go here, and the stream it would join lights up
+function preview(t) {
+  const id = [tug.i, tug.io, tug.x, t.i, t.x, laid].join(); if (tug.seen?.id === id) return tug.seen.r; const [a, o, b, i] = tug.io === 'o' ? [tug.i, tug.x, t.i, t.x] : [t.i, t.x, tug.i, tug.x], A = node(a), B = node(b); if (!last || !A?.O[o] || !B) return null; const p = portAt(A, 'o', o), q = portAt(B, 'i', i), cards = last.cards, box = n => cards.find(c => c.x === n.x && c.y === n.y);
+  const C = last.C.filter(w => w.x2 !== q[0] || w.y2 !== q[1]).map(w => ({ ...w })), w = { x1: p[0], y1: p[1], x2: q[0], y2: q[1], net: a + ':' + o, kind: kindOf(A.O[o]), A: box(A), B: box(B), dst: b, P: null }; if (!w.A || !w.B) return null; C.push(w);
+  choose(cards, C, C.filter(c => !c.C && (c.dst === b || c.net === w.net)), 2); lanes(cards, C); hots = new Set(C.filter(c => c !== w && c.bus === w.bus && ui.g.L.includes(c.l)).map(c => c.l)); dirty = true; tug.seen = { id, r: route(w.Q) }; return tug.seen.r;
+}
+export function tugOff() { if (!tug) return; tug = null; hots = new Set(); dirty = true; faces = true; D.classList.remove('tugging'); pull.setAttribute('hidden', ''); $$('.plug.fit,.plug.aim', world).forEach(p => p.classList.remove('aim')); for (const k of cards.values()) { cls(k.el, 'nofit', 0); for (const r of [...k.I, ...k.O]) cls(r.p, 'fit', 0); } }
 function join(t, i, io, x) {
   if (t.io === io) return false; const g = ui.g, [a, o, b, q] = t.io === 'o' ? [t.i, t.x, i, x] : [i, x, t.i, t.x], mine = new Set(linksAt(a, 'o', o)), had = linksAt(b, 'i', q).some(l => mine.has(l)); if (had) { tugOff(); return true; } const w = why(a, o, b, q); if (w) { toast({ i: 'powerPlugOff', t: 'That won\'t go in', d: w, c: 'var(--warn)' }); return false; }
   mark(); const L0 = new Set(g.L); link(a, o, b, q); for (const l of g.L) if (!L0.has(l)) l.born = now || 1; tugOff(); changed(); setTimeout(() => { const p = plugOf(b, 'i', q); if (p) { p.classList.add('ping'); setTimeout(() => p.classList.remove('ping'), 600); } }, 240); emit('plugged'); return true;
@@ -218,8 +233,23 @@ function bend(l, j, q) {
   const g = ui.g; let before; return { begin(e) { before = g.layout(); l.pts ??= []; if (j < 0) { const s = q?.s ?? 0; j = l.pts.filter(p => { const w = near(l.rt, p[0], p[1], 60); return w && w.s < s; }).length; l.pts.splice(j, 0, at(e).map(snap)); } }, move(e) { const p = at(e).map(snap); if (String(p) !== String(l.pts[j])) { l.pts[j] = p; dirty = true; } }, up(e, moved) { if (!moved) { cableBar(e); return; } undos.push(before); redos = []; emit('undo'); cableBar(e); }, cancel() { if (before) { g.relayout(before); changed(); } } };
 }
 const pullOut = l => { const E = endOf(l, 'i'); for (const q of E ? linksAt(E[0].i, 'i', E[1]) : [l]) ui.g.unlink(q); };
+const cableTip = L => { if (!L.length) return ''; const k = kindOf(ui.g.N.get(L[0].a).O[L[0].o]); return `<b>${esc(kindText(k))}</b><p>${esc(total(L))}</p><p>${L.length > 1 ? `${L.length} cables${esc(where(L))}. Press to pick one` : esc(names(L)[0])}</p>`; };
+function press(e, L) { if (L.length > 1) return streamMenu(e, L); cable = L[0]; dirty = true; cableBar(e); }
+// a stream: which cables are in it, and which one do you want?
+function streamMenu(e, L) {
+  const g = ui.g, k = kindOf(g.N.get(L[0].a).O[L[0].o]), N = names(L), see = S => () => { shown = new Set(S); dirty = true; }, x = e.clientX, y = e.clientY, ev = { clientX: x, clientY: y, pointerType: e.pointerType }; cable = null; sel.clear(); showSel(); hideTip();
+  const items = L.map((l, i) => { const o = g.N.get(l.a).O[l.o]; return [`<span class="mi" style="--k:${colorOf(k)}">${ico(o.v?.id === 'file' ? kindIcon(o.v) : kindPic(k))}</span>`, N[i], () => { if (!g.L.includes(l)) return; cable = l; dirty = true; cableBar(ev); }, much(k, going(l)), '', see([l])]; });
+  menu(x, y + 14, [...items, '-', onlyItem(k, see(L)), ['powerPlugOff', `Pull all ${L.length} out`, () => { mark(); for (const l of L) if (g.L.includes(l)) pullOut(l); changed(); }, '', 'bad', see(L)]], `${L.length} cables${esc(where(L))}, ${total(L)}`, () => { shown = null; dirty = true; }); see(L)();
+}
+const onlyItem = (k, over) => ui.only === k ? ['eye', 'Show all cables again', () => only(''), '', '', over] : ['eye', `Show only ${kindText(k).toLowerCase()}`, () => only(k), '', '', over];
+// one kind of cable, and all the others go grey
+export function only(k) { ui.only = k || ''; if (k) { sel.clear(); cable = null; } dirty = true; showSel(); }
+export function onlyMenu(x, y) {
+  const L = kinds(); if (!L.length) return toast({ i: 'connection', t: 'No cables yet' }); const c = k => `<span class="mi" style="--k:${colorOf(k)}">${ico(kindPic(k))}</span>`, see = k => () => { shown = new Set(ui.g.L.filter(l => kindOf(ui.g.N.get(l.a).O[l.o]) === k)); dirty = true; };
+  menu(x, y, [ui.only ? ['eye', 'Show all cables again', () => only('')] : null, ui.only ? '-' : null, ...L.map(([k, n]) => [c(k), kindText(k), () => only(k), String(n), '', see(k)])], 'Which cables do you want to see?', () => { shown = null; dirty = true; });
+}
 function cableBar(e) {
-  const g = ui.g, l = cable; if (!l) return; const o = g.N.get(l.a)?.O[l.o], items = [['powerPlugOff', 'Pull it out', () => { mark(); pullOut(l); cable = null; changed(); }, 'Del', 'bad'], l.pts?.length ? ['arrowRight', 'Straighten it', () => { mark(); l.pts = null; dirty = true; }] : null, ['swapHorizontalBold', 'Put something in between', () => { const [x, y] = at(e); between(l, x, y, e); }]];
+  const g = ui.g, l = cable; if (!l) return; const o = g.N.get(l.a)?.O[l.o], items = [['powerPlugOff', 'Pull it out', () => { mark(); pullOut(l); cable = null; changed(); }, 'Del', 'bad'], l.pts?.length ? ['arrowRight', 'Straighten it', () => { mark(); l.pts = null; dirty = true; }] : null, ['swapHorizontalBold', 'Put something in between', () => { const [x, y] = at(e); between(l, x, y, e); }]], S = cablesAt(e, 16); items.push(S.length > 1 && S.includes(l) ? ['callSplit', 'Another cable in this stream', () => streamMenu(e, S)] : null, onlyItem(kindOf(o)));
   menu(e.clientX + 12, e.clientY + 12, items, o?.v && !isRate(o.k) ? esc(kindName(o.v)) : 'Drag it to bend it');
 }
 function between(l, x, y, e) {
@@ -297,7 +327,7 @@ export const take = to => pan.fit(spots(to), 0, 1, clear()), howClose = to => { 
 
 function context(e, t) {
   if (ghost) return ghostOff(); if (tug) return tugOff(); const f = t.closest?.('.note,.tab') ? null : farAt(e); if (f) return cardMenu(f.i, e.clientX, e.clientY); const c = t.closest?.('.card'), g = ui.g, plug = t.closest?.('.plug'); if (plug) { const i = +c.dataset.i, x = +plug.dataset.x, L = linksAt(i, plug.dataset.io, x); if (L.length) { mark(); for (const l of L) g.unlink(l); changed(); } return; }
-  if (c) return cardMenu(+c.dataset.i, e.clientX, e.clientY); const l = findCable(e, 8); if (l) { cable = l; dirty = true; return cableBar(e); } const [x, y] = at(e);
+  if (c) return cardMenu(+c.dataset.i, e.clientX, e.clientY); const L = cablesAt(e, 8); if (L.length) return press(e, L); const [x, y] = at(e);
   menu(e.clientX, e.clientY, [clip ? ['contentPaste', 'Paste', () => paste(clip, x, y), 'Ctrl V'] : null, ['selectAll', 'Select everything', () => select(all().map(n => n.i)), 'Ctrl A'], ['noteTextOutline', 'New note', () => note(x, y), 'N'], ['selectGroup', sel.size ? 'Group what\'s selected' : 'New group', () => group(), 'G'], ['autoFix', sel.size > 1 ? 'Tidy up what\'s selected' : 'Tidy up the whole desk', () => tidy(), 'T'], ['fitToPageOutline', 'Show the whole desk', () => fit(), 'F']]);
 }
 export function cardMenu(i, x, y) {
