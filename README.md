@@ -87,6 +87,8 @@ The server decides who's outside by the address and by the headers a tunnel or p
 
 ## New in 0.4
 
+**0.4.1.1:** a very dark forest green desk with soft white, and names on white labels. Rings on empty plugs breathe softly instead of jumping, and a plug without a cable gets its ring after a second and a half instead of twenty.
+
 **0.4.1:** the web version keeps a copy on your device, so it opens without internet and installs without an `.apk`. The Android app says what to do when Samsung's Auto Blocker stops an update.
 
 - **An Android app** that works without internet, and updates itself from inside the game when you say yes.

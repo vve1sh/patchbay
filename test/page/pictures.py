@@ -24,7 +24,7 @@ finally: t.end()
 t = See(9543, 390, 800, True, 2)
 try:
     t.js(BUILD); time.sleep(.6); t.js("pb.hud.slow();" + CALM + 'pb.desk.fit();1'); time.sleep(1); t.js(CALM + '1'); L = [img(t)]; t.js("(()=>{const n=[...pb.ui.g.N.values()].find(n=>n.t==='scan');pb.desk.take([n.i])})()"); time.sleep(.9); L.append(img(t)); t.js("pb.panel('up');1"); time.sleep(.6); t.js(CALM + '1'); L.append(img(t))
-    W = Image.new('RGB', (780 * 3 + 80, 1600), '#0b1120')
+    W = Image.new('RGB', (780 * 3 + 80, 1600), '#08150e')
     for i, p in enumerate(L): W.paste(p, (i * 820, 0))
     keep(W, 'phone.jpg', 1200)
 finally: t.end()

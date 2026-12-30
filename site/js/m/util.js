@@ -1,7 +1,7 @@
 // Handy things: collecting, sorting, keeping a desk tidy.
 import { mod, CATS, GROUP, usual } from '../engine.js';
 import { BIG } from '../num.js';
-CATS.util = { n: 'Handy', i: 'toolbox', c: '#cbd5e1' };
+CATS.util = { n: 'Handy', i: 'toolbox', c: '#dbe5dd' };
 const five = k => n => Array.from({ length: Math.min(6, (n.used || 0) + 1) }, () => ({ k, n: 'Anything you earn' }));
 mod('collect', { cat: 'util', n: 'Money tin', i: 'treasureChestOutline', max: 3, ord: 1, d: 'Keeps what you earn until you press Collect.', ins: five('cur'), extra: { n: 'Collect', i: 'handCoin', act: (n, g) => { let m = 0; for (const p of n.I) if (p.stock > 0 && p.v) { if (p.v.id === 'money') m += p.stock; g.gain(p.v.id, p.stock); p.stock = 0; } if (m) g.inc('collects'); return m; }, gives: n => n.I.reduce((a, p) => a + (p.v?.id === 'money' ? p.stock : 0), 0) }, run() {} });
 mod('auto', { cat: 'util', n: 'Auto collector', i: 'robotVacuum', max: 6, ord: 2, d: 'Puts everything you earn straight in your pocket.', ins: five('cur'), auto: 1, run(n, dt, g) { for (const p of n.I) if (p.stock > 0 && p.v) { g.gain(p.v.id, p.stock); p.stock = 0; } } });

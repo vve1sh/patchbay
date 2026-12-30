@@ -8,7 +8,7 @@ import { price } from './card.js';
 import { frontOf, all } from './view.js';
 import * as desk from './desk.js';
 
-export const TONE = { full: ['#fb923c', 'Flat out: more speed here helps straight away'], wait: ['#60a5fa', 'Waiting: it could do more, if more came in'], fine: ['#4ade80', 'Has something to spare'], stuck: ['#f87171', 'Stands still'], none: ['#64748b', ''] };
+export const TONE = { full: ['#fb923c', 'Flat out: more speed here helps straight away'], wait: ['#60a5fa', 'Waiting: it could do more, if more came in'], fine: ['#4ade80', 'Has something to spare'], stuck: ['#f87171', 'Stands still'], none: ['#849a8d', ''] };
 const worst = ['stuck', 'full', 'wait', 'fine', 'none'];
 export function busy(n) {                                                     // [tone, how busy from 0 to 1, a few words]
   if (n.box) { const L = n.all().map(busy); return L.sort((a, b) => worst.indexOf(a[0]) - worst.indexOf(b[0]))[0] || ['none', 0, '']; }

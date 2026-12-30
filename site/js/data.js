@@ -1,6 +1,6 @@
 // What everything is: plugs, files, marks on files, parts. Only names, looks and basic numbers; the rules live in engine.js and m/.
 // Plug shapes: o speed · s file · t money and other things you collect · v variables, neurons, experience · p hits · d materials
-const C = { down: '#34d399', up: '#38bdf8', clock: '#fb923c', gpu: '#fb7185', code: '#818cf8', hack: '#a3e635', watt: '#facc15', file: '#2dd4bf', money: '#86efac', know: '#7dd3fc', spark: '#fcd34d', fame: '#f0abfc', mind: '#c084fc', part: '#e0b088', fluid: '#67e8f9', far: '#f472b6', plain: '#cbd5e1' };
+const C = { down: '#34d399', up: '#38bdf8', clock: '#fb923c', gpu: '#fb7185', code: '#818cf8', hack: '#a3e635', watt: '#facc15', file: '#2dd4bf', money: '#86efac', know: '#7dd3fc', spark: '#fcd34d', fame: '#f0abfc', mind: '#c084fc', part: '#e0b088', fluid: '#67e8f9', far: '#f472b6', plain: '#dbe5dd' };
 export const COLOR = C;
 export const T = {};                                                  // every kind of thing that can go through a cable
 const add = (s, c, list) => { for (const [id, n, i, u] of list) T[id] = { id, n, i, s, c: C[c] || c, u: u || '' }; };

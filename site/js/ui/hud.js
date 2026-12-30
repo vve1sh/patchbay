@@ -4,7 +4,7 @@ import { fmt, times, span } from '../num.js';
 import { GOAL, AWARD } from '../awards.js';
 import { UP, PK, RS, SK, BOOST } from '../content.js';
 import { rules, ORDERS } from '../rules.js';
-import { ui, on, emit, $, $$, el, ico, put, putH, cls, css, esc, toast, floatUp, TIP, touch, small, menu } from './dom.js';
+import { ui, on, emit, $, $$, el, ico, put, putH, cls, beat, css, esc, toast, floatUp, TIP, touch, small, menu } from './dom.js';
 import { price, CUR } from './card.js';
 import * as desk from './desk.js';
 import { panel, openNow } from './panel.js';
@@ -93,7 +93,7 @@ function hint(o, w) {                                                         //
     }
     if (open && L.length) { const q = box.getBoundingClientRect(); if (L.some(e => { if (!e || box.contains(e)) return false; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x > q.left && x < q.right && y > q.top && y < q.bottom; })) L = [$('.px', box)]; }          // the open panel is in the way: close it first
   }
-  desk.rings(R); const now = L.filter(Boolean); for (const h of hints) if (!now.includes(h)) h.classList.remove('hint'); for (const h of now) if (!hints.includes(h) || !h.classList.contains('hint')) h.classList.add('hint'); hints = now;
+  desk.rings(R); const now = L.filter(Boolean); for (const h of hints) if (!now.includes(h)) h.classList.remove('hint'); for (const h of now) if (!hints.includes(h) || !h.classList.contains('hint')) { if (h.classList.contains('plug')) beat(h); h.classList.add('hint'); } hints = now;
 }
 on('changed', () => { if (ui.g) goal(); });
 // the first steps: once everything is on the desk, the drawer gets out of the way of the cables

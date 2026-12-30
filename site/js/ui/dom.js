@@ -9,7 +9,9 @@ export const ico = (n, c = '') => `<svg class="ico ${c}" viewBox="0 0 24 24" ari
 export const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 export const put = (n, t) => { if (n && n._t !== t) { n._t = t; n.textContent = t; } };       // only touches the page when something really changed
 export const putH = (n, h) => { if (n && n._h !== h) { n._h = h; n.innerHTML = h; } };
-export const cls = (n, c, on) => { const k = '_c' + c; if (n && n[k] !== !!on) { n[k] = !!on; n.classList.toggle(c, !!on); } };
+// rings on plugs breathe together, whenever they were put on: each one joins in where the others are. One that's going already keeps its place
+export const beat = p => { if (p && !p.matches('.fit, .hint, .row.in.loose .plug')) p.style.setProperty('--beat', -(performance.now() % 2600) / 1000 + 's'); };
+export const cls = (n, c, on) => { const k = '_c' + c; if (n && n[k] !== !!on) { n[k] = !!on; if (on && c === 'fit') beat(n); else if (on && c === 'loose') beat(n.querySelector('.plug')); n.classList.toggle(c, !!on); } };
 export const css = (n, k, v) => { const q = '_s' + k; if (n && n[q] !== v) { n[q] = v; n.style.setProperty(k, v); } };
 export const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 export const touch = matchMedia('(pointer: coarse)');

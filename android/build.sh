@@ -5,7 +5,7 @@
 # KEY: a PKCS#8 key in PEM to sign with; without one it makes a throwaway key, which is fine for trying. CERT: the certificate with it (cert.pem is the public half of the real one).
 # For trying out updates: AS=99.0 (another version), FEED=http://10.0.2.2:8123/ (another place to look), OUT=name.apk.
 set -euo pipefail; cd "$(dirname "$0")"; KIND=${1:-github}; [ -d "src-$KIND" ] || { echo "github or play?"; exit 1; }
-V=${AS:-$(grep -oP "VERSION = '\K[0-9.]+" ../site/js/ui/me.js)}; IFS=. read -r a b c <<< "$V"; CODE=$((a * 10000 + b * 100 + ${c:-0})); API=36
+V=${AS:-$(grep -oP "VERSION = '\K[0-9.]+" ../site/js/ui/me.js)}; IFS=. read -r a b c _ <<< "$V"; CODE=$((a * 10000 + b * 100 + ${c:-0})); API=36
 P=$ANDROID_HOME/platforms/android-$API/android.jar; T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; OUT=$PWD/${OUT:-patchbay-$V.apk}
 mkdir -p "$W"/{assets/site,gen,cls,res/drawable-nodpi,src}; cp -r ../site/. "$W/assets/site/"; rm -f "$W"/assets/site/{admin,door}.*; cp -r src/. "src-$KIND/." "$W/src/"; cp AndroidManifest.xml "$W/"; cp -r res/. "$W/res/"; cp ../site/icon-mask.png "$W/res/drawable-nodpi/mask.png"
 if [ "$KIND" = play ]; then sed -i '/<uses-permission /d' "$W/AndroidManifest.xml"; fi
