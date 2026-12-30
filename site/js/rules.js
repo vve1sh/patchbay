@@ -40,7 +40,7 @@ export const rules = {
     k.spoils = (S('s_spoil') ? 2 : 1) * 1.5 ** S('i_spoil'); k.hxp = 1.25 ** S('s_xp') * on('hack');
     k.code = 1.25 ** S('c_code') * 1.5 ** S('i_code') * on('code'); k.contrib = 1.5 ** S('i_contrib'); k.debug = Math.min(1, .6 + .08 * S('a_debug')); k.neuron = 1.5 ** S('i_neuron'); k.skill = 1; k.mind = 1;
     k.power = 1 + (s.watts || 0) / 12; k.shop = k.power * 1.33 ** R('r_work') * (1 + .33 * P('k_shop')) * on('shop'); k.market = 2 ** P('k_market'); k.sink = 1; k.plant = 1; k.parts = !!s.rs.r_parts && !r.nofab;
-    k.farLab = r.far ? 1 : 40; k.xeno = .01 * 1.5 ** S('i_lab'); k.hum = 1; k.top = R('r_top'); k.room = Math.min(500, 40 + 10 * U('desk') + 20 * P('k_desk')); k.floor = 20 + 5 * U('floor') + 10 * P('k_floor');
+    k.slots = 5 + U('slots'); k.farLab = r.far ? 1 : 40; k.xeno = .01 * 1.5 ** S('i_lab'); k.hum = 1; k.top = R('r_top'); k.room = Math.min(500, 40 + 10 * U('desk') + 20 * P('k_desk')); k.floor = 20 + 5 * U('floor') + 10 * P('k_floor');
     const m = k.more; m.net = U('line') + R('r_line') + S('i_line') + P('k_line'); m.cpu = U('cpus') + R('r_cpu') + S('i_cpu') + P('k_cpu'); m.gpu = R('r_gpu') + S('i_gpu'); m.lab = R('r_lab') + P('k_lab');
     for (const t of TYPES) k.prem[t] = 1.2 ** U('p_' + t) * (r.hand ? 100 : 1) * (r.far ? .1 : 1);
     k.quant = P('k_quant'); k.aim = (r.gold ? .25 : 1) * (r.dead ? 20 : 1); k.under = r.under ? 1 : 0; k.helpm = r.flu ? 5 : 1; k.time = (1 + .25 * Math.min(10, s.runs || 0)) * (1 + .05 * Object.keys(r).reduce((a, x) => a + (r[x] ? RULE[x][2] : 0), 0)) * (s.done.end ? 2 : 1);
@@ -52,7 +52,7 @@ export const rules = {
       s.fuelT %= 10; for (const id in FUEL) { const a = s.fuel[id] || 0, was = s.fa?.[id] || 0, now = a > 0 ? (was ? (a + was) / 2 : a) : was * .3; (s.fa ??= {})[id] = now < .5 ? 0 : now; s.fl[id] = now < .5 ? 1 : fuelBoost(id, now); s.fuel[id] = 0; }
     }
     if ((s.markT += dt) >= 1) { const c = Math.min(30, Math.floor(s.markT)); s.markT -= Math.floor(s.markT); for (let i = 0; i < c; i++) this.market(g); }
-    if ((g.awT = (g.awT || 0) + dt) >= 1) { g.awT = 0; for (const a of AWARD) if (!s.aw[a.id] && a.test(g)) { s.aw[a.id] = 1; g.say('award', a.id); } }
+    if ((g.awT = (g.awT || 0) + dt) >= 1) { g.awT = 0; for (const a of AWARD) if (!s.aw[a.id] && a.test(g)) { s.aw[a.id] = 1; (s.awo ??= []).push(a.id); g.say('award', a.id); } }
   },
   market(g) {
     const s = g.s; for (const c in COINS) {
@@ -107,7 +107,7 @@ export const rules = {
   install(g) { if (!this.canEnd(g)) return false; g.s.done.end = 1; g.bump(); this.mults(g, 0); (g.s.isNew ??= {}).smart = 1; g.say('end', 1); return true; },            // version 2.0: play on, twice as fast, with the smart mixer
   refuse(g) { if (!this.canEnd(g)) return false; const n = (g.s.done.refuse || 0) + 1; this.reboot(g, []); g.s.patches = 0; g.s.runs = 0; g.s.done = { reboot: 1, refuse: n }; g.s.goal = GOAL.length - 3; g.bump(); this.mults(g, 0); g.say('end', 0); return true; },      // no thanks: everything from the start, but awards, sparks and perks stay
   reboot(g, picked) {
-    const o = g.s, total = this.patches(g), keep = { pk: o.pk, aw: o.aw, od: o.od, set: o.set, rest: o.rest, prints: o.prints, runs: (o.runs || 0) + 1, patches: total, done: { ...o.done, reboot: 1 }, played: o.played, made: o.made, best: { ...o.best }, slot: o.slot, seen: o.seen, tut: o.tut, goal: GOAL.length - (o.done.end ? 0 : 1), life: { ...o.life } };
+    const o = g.s, total = this.patches(g), keep = { pk: o.pk, aw: o.aw, awo: o.awo, od: o.od, set: o.set, rest: o.rest, prints: o.prints, runs: (o.runs || 0) + 1, patches: total, done: { ...o.done, reboot: 1 }, played: o.played, made: o.made, best: { ...o.best }, slot: o.slot, seen: o.seen, tut: o.tut, goal: GOAL.length - (o.done.end ? 0 : 1), life: { ...o.life } };
     for (const c in o.tot) keep.best[c] = Math.max(keep.best[c] || 0, o.tot[c]); keep.life.time = (keep.life.time || 0) + o.time; const cnt = {}; for (const c of ['orders', 'caught', 'wins', 'deep', 'topsale', 'allboost', 'marks10', 'tiny', 'collects']) if (o.cnt[c]) cnt[c] = o.cnt[c];
     const sparks = g.have('spark'); g.fresh(); Object.assign(g.s, keep); g.s.cnt = cnt; g.s.m.spark = sparks; g.s.rule = Object.fromEntries(picked.map(x => [x, 1])); g.bump(); this.mults(g, 0); g.graph(); g.say('reboot'); return g;
   },

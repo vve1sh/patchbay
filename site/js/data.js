@@ -36,14 +36,14 @@ add('t', 'far', [['patch', 'Patch', 'bandage']]);
 
 // ---- files ----
 export const TYPES = ['text', 'image', 'sound', 'video', 'program', 'game'];
-//                       bytes       £ each        research  reputation  credit is the size
+//                       bytes       £ each        research, for every bit of lab time. lab: how long a lab studies one, so a big file teaches it that much more. reputation. Credit is the size
 export const FT = {
-  text:    { n: 'Text',    i: 'fileDocument', size: 1e1,  value: 1,      res: 1,   rep: 1, ai: 1000 },
-  image:   { n: 'Image',   i: 'image',        size: 1e3,  value: 600,    res: 3,   rep: 6, ai: 500 },
-  sound:   { n: 'Sound',   i: 'waveform',     size: 1e5,  value: 6e5,    res: 9,   rep: 36, ai: 300 },
-  video:   { n: 'Video',   i: 'filmstrip',    size: 1e7,  value: 1e9,  res: 27,  rep: 216, ai: 120 },
-  program: { n: 'Program', i: 'applicationCog', size: 1e9, value: 1e13,   res: 81,  rep: 1296, ai: 40 },
-  game:    { n: 'Game',    i: 'controller',   size: 1e11, value: 1e17,   res: 243, rep: 7776, ai: 40 },
+  text:    { n: 'Text',    i: 'fileDocument', size: 1e1,  value: 1,      res: 1, lab: 1,   rep: 1, ai: 1000 },
+  image:   { n: 'Image',   i: 'image',        size: 1e3,  value: 600,    res: 3, lab: 4,   rep: 6, ai: 500 },
+  sound:   { n: 'Sound',   i: 'waveform',     size: 1e5,  value: 6e5,    res: 9, lab: 25,   rep: 36, ai: 300 },
+  video:   { n: 'Video',   i: 'filmstrip',    size: 1e7,  value: 1e9,  res: 27, lab: 25,  rep: 216, ai: 120 },
+  program: { n: 'Program', i: 'applicationCog', size: 1e9, value: 1e13,   res: 81, lab: 25,  rep: 1296, ai: 40 },
+  game:    { n: 'Game',    i: 'controller',   size: 1e11, value: 1e17,   res: 243, lab: 25, rep: 7776, ai: 40 },
 };
 TYPES.forEach((t, x) => { T['n_' + t] = { id: 'n_' + t, n: FT[t].n + ' neuron', i: 'dotsHexagon', s: 'v', c: C.mind, u: '', t }; FT[t].x = x; });
 // marks a file can carry. max: how many times. d: what it does, shown in the guide and when you point at one

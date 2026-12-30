@@ -2,7 +2,8 @@
 import { E } from './ways.js';
 const R = 10;
 // a cable that somebody bent: through every bend, square all the way
-export function bent(x1, y1, x2, y2, pts) {
+export function bent(x1, y1, x2, y2, pts, da = 1, db = 1) {
+  if (da < 0 || db < 0) { const P = [[x1, y1]], a = x1 + da * E, b = x2 - db * E; let x = x1, y = y1; if ((pts[0][0] - a) * da < 0) { P.push([a, y1], [a, pts[0][1]]); x = a; y = pts[0][1]; } for (const p of pts) { P.push([p[0], y], [p[0], p[1]]); [x, y] = p; } if ((b - x) * db >= 0) P.push([x, y2]); else P.push([b, y], [b, y2]); P.push([x2, y2]); return P; }
   const P = [[x1, y1]]; let y = y1, x = x1; if (pts[0][0] < x1 + E) { P.push([x1 + E, y1]); x = x1 + E; if (pts[0][1] !== y1) { P.push([x, pts[0][1]]); y = pts[0][1]; } } for (const p of pts) { P.push([p[0], y], [p[0], p[1]]); x = p[0]; y = p[1]; } if (x <= x2 - E) P.push([x, y2]); else P.push([x2 - E, y], [x2 - E, y2]); P.push([x2, y2]); return P;
 }
 export function route(C) {

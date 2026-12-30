@@ -28,14 +28,14 @@ export const kindIcon = v => v.id === 'file' ? (v.m.ali && !v.m.hum ? 'alien' : 
 // ---------- which plug fits which socket ----------
 const set = (...a) => new Set(a);
 export const GROUP = {
-  cur: set('money', 'research', 'spark', 'rep', 'firm', 'state', 'helper', 'xeno', 'techp', 'patch'), coin: set('pebble', 'cobble', 'boulder'), var: set(...VARS), item: set(...VARS, ...MIXED), blow: set('hit', 'rot'), line: set('down', 'up'),
+  cur: set('money', 'research', 'spark', 'rep', 'firm', 'state', 'helper', 'xeno', 'techp', 'patch'), coin: set('pebble', 'cobble', 'boulder'), var: set(...VARS), item: set(...VARS, ...MIXED), blow: set('hit', 'rot'), aim: set('hit', 'rot', 'weak'), line: set('down', 'up'),
   neuron: set(...TYPES.map(t => 'n_' + t)), fluid: set('water', 'steam', 'heavy', 'deut', 'trit', 'lith', 'uran', 'bor', 'coal'), skill: set('read', 'see', 'hear', 'think', 'feel', 'will'), speed: set('down', 'up', 'clock', 'gpu', 'code', 'hack'),
 };
-export const isRate = k => T[k]?.s === 'o' || GROUP[k] === GROUP.line || k === 'fluid' || k === 'skill' || k === 'speed' || k === 'hit' || k === 'rot' || k === 'weak' || k === 'blow';
+export const isRate = k => T[k]?.s === 'o' || GROUP[k] === GROUP.line || k === 'fluid' || k === 'skill' || k === 'speed' || k === 'hit' || k === 'rot' || k === 'weak' || k === 'blow' || k === 'aim';
 GROUP.stock = { has: id => !isRate(id) };
 export const fits = (out, inn) => out === inn || !!GROUP[inn]?.has(out) || (!!GROUP[out] && inn === out) || (GROUP[out] && GROUP[out] !== GROUP.stock && !GROUP[inn] && GROUP[out].has(inn)) || (out === 'stock' && !isRate(inn)) || (inn === 'stock' && !isRate(out));
-export const colorOf = k => T[k]?.c || (k === 'file' || k === 'link' ? '#2dd4bf' : k === 'cur' ? '#86efac' : k === 'coin' || k === 'spark' ? '#fcd34d' : ['var', 'item', 'arr', 'map', 'src'].includes(k) ? '#818cf8' : k === 'blow' ? '#a3e635' : k === 'neuron' || k === 'skill' ? '#c084fc' : k === 'line' ? '#34d399' : '#cbd5e1');
-export const shapeOf = k => T[k]?.s || ({ file: 's', src: 's', link: 's', cur: 't', coin: 't', var: 'v', item: 'v', arr: 'v', map: 'v', neuron: 'v', blow: 'p', stock: 's' }[k] || 'o');
+export const colorOf = k => T[k]?.c || (k === 'file' || k === 'link' ? '#2dd4bf' : k === 'cur' ? '#86efac' : k === 'coin' || k === 'spark' ? '#fcd34d' : ['var', 'item', 'arr', 'map', 'src'].includes(k) ? '#818cf8' : k === 'blow' || k === 'aim' ? '#a3e635' : k === 'neuron' || k === 'skill' ? '#c084fc' : k === 'line' ? '#34d399' : '#cbd5e1');
+export const shapeOf = k => T[k]?.s || ({ file: 's', src: 's', link: 's', cur: 't', coin: 't', var: 'v', item: 'v', arr: 'v', map: 'v', neuron: 'v', blow: 'p', aim: 'p', stock: 's' }[k] || 'o');
 
 // ---------- the list of modules, filled by the files in m/ ----------
 export const MOD = {};
@@ -95,21 +95,21 @@ export class Game {
   save() {
     this.graph(); const s = { ...this.s, nodes: [], links: [] };
     for (const n of this.N.values()) {
-      const o = { i: n.i, t: n.t, x: n.x, y: n.y, l: n.l }; if (n.off) o.off = 1; if (n.prog) o.p = +n.prog.toPrecision(6); if (Object.keys(n.c).length) o.c = n.c; if (Object.keys(n.st).length) o.st = n.st;
+      const o = { i: n.i, t: n.t, x: n.x, y: n.y, l: n.l }; if (n.off) o.off = 1; if (n.f) o.f = 1; if (n.prog) o.p = +n.prog.toPrecision(6); if (Object.keys(n.c).length) o.c = n.c; if (Object.keys(n.st).length) o.st = n.st;
       const pack = a => { const r = a.map(p => p.stock > 0 && p.v ? [p.v.key, +p.stock.toPrecision(12)] : 0); while (r.length && !r[r.length - 1]) r.pop(); return r; };
       const a = pack(n.I), b = pack(n.O); if (a.length) o.a = a; if (b.length) o.b = b; s.nodes.push(o);
     }
-    s.links = this.L.map(l => l.pts?.length ? [l.a, l.o, l.b, l.i, l.pts] : [l.a, l.o, l.b, l.i]); s.saved = Date.now(); return s;
+    s.links = this.L.map(l => l.via ? [l.a, l.o, l.b, l.i, l.pts || 0, l.via] : l.pts?.length ? [l.a, l.o, l.b, l.i, l.pts] : [l.a, l.o, l.b, l.i]); s.saved = Date.now(); return s;
   }
   load(s) {
     this.fresh(); const { nodes, links, ...rest } = structuredClone(s), base = this.s; this.s = { ...base, ...rest, tile: rest.tile || 0 }; this.rules.fresh?.(this);
-    for (const o of nodes || []) { if (!MOD[o.t]) continue; const n = this.make(o.i, o.t, o.x, o.y, o.l, o.c, o.st); n.off = !!o.off; n.prog = o.p || 0; n.keep = [o.a || [], o.b || []]; this.s.next = Math.max(this.s.next, o.i + 1); }
-    for (const l of links || []) if (this.N.has(l[0]) && this.N.has(l[2])) this.L.push({ a: l[0], o: l[1], b: l[2], i: l[3], pts: l[4] || null });
+    for (const o of nodes || []) { if (!MOD[o.t]) continue; const n = this.make(o.i, o.t, o.x, o.y, o.l, o.c, o.st); n.off = !!o.off; n.f = o.f ? 1 : 0; n.prog = o.p || 0; n.keep = [o.a || [], o.b || []]; this.s.next = Math.max(this.s.next, o.i + 1); }
+    for (const l of links || []) if (this.N.has(l[0]) && this.N.has(l[2])) this.L.push({ a: l[0], o: l[1], b: l[2], i: l[3], pts: l[4] || null, via: l[5] || 0 });
     this.bump(); this.rules.mults(this, 0); this.graph(); return this;
   }
 
   // ----- putting modules down and taking them away -----
-  make(i, t, x, y, l, c, st) { const n = { i, t, d: MOD[t], x, y, l: l || (MOD[t].lv ? 1 : 0), c: c || {}, st: st || {}, off: false, I: [], O: [], prog: 0, rate: 0, w: 1, why: '', stop: '' }; if (n.d.start) n.d.start(n, this); this.N.set(i, n); this.dirty = true; return n; }
+  make(i, t, x, y, l, c, st) { const n = { i, t, d: MOD[t], x, y, l: l || (MOD[t].lv ? 1 : 0), c: c || {}, st: st || {}, off: false, f: 0, I: [], O: [], prog: 0, rate: 0, w: 1, why: '', stop: '' }; if (n.d.start) n.d.start(n, this); this.N.set(i, n); this.dirty = true; return n; }
   known(t) { return this.rules.known(this, t); }
   count(t) { let c = 0; for (const n of this.N.values()) if (n.t === t) c++; return c; }
   max(t) { const d = MOD[t]; return this.rules.max(this, t, (typeof d.max === 'function' ? d.max(this) : d.max) + (this.k.more[t] || 0)); }
@@ -133,12 +133,12 @@ export class Game {
   // ----- cables -----
   why(a, o, b, i) {                                                          // why this cable won't go in, or nothing if it will
     const A = this.N.get(a), B = this.N.get(b); if (!A || !B) return 'Gone'; if (a === b) return 'A module can\'t feed itself directly'; const p = A.O[o], q = B.I[i]; if (!p || !q) return 'No plug here';
-    if (p.v ? !fits(p.v.id, q.k) : !fits(p.k, q.k)) return 'That doesn\'t fit: ' + (p.v ? kindName(p.v) : T[p.k]?.n || p.k).toLowerCase() + ' into ' + (q.n || T[q.k]?.n || { file: 'files', src: 'code', arr: 'a list', map: 'an index', link: 'torrents', cur: 'money and research', coin: 'coins', line: 'line speed', blow: 'strikes', item: 'variables', var: 'variables' }[q.k] || 'this').toLowerCase();
+    if (p.v ? !fits(p.v.id, q.k) : !fits(p.k, q.k)) return 'That doesn\'t fit: ' + (p.v ? kindName(p.v) : T[p.k]?.n || p.k).toLowerCase() + ' into ' + (q.n || T[q.k]?.n || { file: 'files', src: 'code', arr: 'a list', map: 'an index', link: 'torrents', cur: 'money and research', coin: 'coins', line: 'line speed', blow: 'strikes', aim: 'strikes and weak spots', item: 'variables', var: 'variables' }[q.k] || 'this').toLowerCase();
     if (isRate(p.k) && this.reaches(b, a)) return 'That would make speed go round in a circle';
     return '';
   }
   reaches(from, to) { const seen = new Set([from]), q = [from]; while (q.length) { const i = q.pop(); if (i === to) return true; const n = this.N.get(i); if (n) for (const o of n.O) if (isRate(o.k)) for (const l of o.links) if (!seen.has(l.b)) { seen.add(l.b); q.push(l.b); } } return false; }
-  link(a, o, b, i, pts) { const w = this.why(a, o, b, i); if (w) return w; this.L = this.L.filter(l => !(l.b === b && l.i === i)); this.L.push({ a, o, b, i, pts: pts || null }); this.dirty = true; this.graph(); this.say('link', a, o, b, i); return ''; }
+  link(a, o, b, i, pts, via) { const w = this.why(a, o, b, i); if (w) return w; this.L = this.L.filter(l => !(l.b === b && l.i === i)); this.L.push({ a, o, b, i, pts: pts || null, via: via || 0 }); this.dirty = true; this.graph(); this.say('link', a, o, b, i); return ''; }
   unlink(l) { this.L = this.L.filter(x => x !== l); this.dirty = true; this.graph(); }
 
   // ----- work out what flows where. Runs again only when something on the desk changed -----
@@ -249,21 +249,26 @@ export class Game {
     const set = new Set(ids), ns = [...set].map(i => this.N.get(i)).filter(Boolean); if (!ns.length) return null; const x = Math.min(...ns.map(n => n.x)), y = Math.min(...ns.map(n => n.y)), at = new Map(ns.map((n, k) => [n.i, k]));
     const gs = this.s.groups.filter(b => ns.some(n => n.x >= b.x && n.y >= b.y && n.x < b.x + b.w && n.y < b.y + b.h) && b.x >= x - 80 && b.y >= y - 100).map(b => ({ ...b, x: b.x - x, y: b.y - y, i: 0 }));
     const bs = (this.s.boxes || []).filter(b => b.ids.every(i => set.has(i))).map(b => ({ n: b.n, x: b.x - x, y: b.y - y, ids: b.ids.map(i => at.get(i)), in: b.in.map(a => a.map(([i, q]) => [at.get(i), q])), out: b.out.map(([i, q]) => [at.get(i), q]) }));
-    return { n: ns.map(n => ({ t: n.t, x: n.x - x, y: n.y - y, ...(Object.keys(n.c).length ? { c: structuredClone(n.c) } : {}) })), l: this.L.filter(l => set.has(l.a) && set.has(l.b)).map(l => [at.get(l.a), l.o, at.get(l.b), l.i, ...(l.pts?.length ? [l.pts.map(p => [p[0] - x, p[1] - y])] : [])]), ...(gs.length ? { g: gs } : {}), ...(bs.length ? { b: bs } : {}), tile: 1 };
+    return { n: ns.map(n => ({ t: n.t, x: n.x - x, y: n.y - y, ...(n.f ? { f: 1 } : {}), ...(Object.keys(n.c).length ? { c: structuredClone(n.c) } : {}) })), l: this.L.filter(l => set.has(l.a) && set.has(l.b)).map(l => [at.get(l.a), l.o, at.get(l.b), l.i, ...(l.pts?.length ? [l.pts.map(p => [p[0] - x, p[1] - y])] : [])]), ...(gs.length ? { g: gs } : {}), ...(bs.length ? { b: bs } : {}), tile: 1 };
   }
-  paste(bp, x, y) {
-    const made = [], miss = {}; for (const o of bp.n) { const n = MOD[o.t] ? this.place(o.t, x + o.x, y + o.y, o.c) : null; made.push(n); if (!n && MOD[o.t]) miss[MOD[o.t].n] = (miss[MOD[o.t].n] || 0) + 1; }
+  paste(bp, x, y, gaps) {                                                    // gaps: what can't be put down (yet) leaves a grey box, which knows the cables it should have
+    const made = [], miss = {}, open = []; for (const o of bp.n) { const n = MOD[o.t] ? this.place(o.t, x + o.x, y + o.y, o.c) : null; made.push(n); if (n) n.f = o.f ? 1 : 0; if (!n && MOD[o.t]) { miss[MOD[o.t].n] = (miss[MOD[o.t].n] || 0) + 1; if (gaps) { const q = { i: this.s.next++, t: o.t, x: x + o.x, y: y + o.y, ...(o.f ? { f: 1 } : {}), c: structuredClone(o.c || {}) }; open[made.length - 1] = q; (this.s.gaps ??= []).push(q); } } }
+    if (gaps) for (const [a, o, b, i] of bp.l) if ((made[a] || open[a]) && (made[b] || open[b]) && !(made[a] && made[b])) (this.s.gapl ??= []).push([(made[a] || open[a]).i, o, (made[b] || open[b]).i, i]);
     for (const [a, o, b, i, pts] of bp.l) if (made[a] && made[b]) { this.L.push({ a: made[a].i, o, b: made[b].i, i, pts: pts ? pts.map(p => [p[0] + x, p[1] + y]) : null }); this.dirty = true; }
     for (const b of bp.g || []) this.s.groups.push({ ...b, i: this.s.next++, x: b.x + x, y: b.y + y });
     for (const b of bp.b || []) if (b.ids.every(k => made[k])) (this.s.boxes ??= []).push({ i: this.s.next++, n: b.n, x: b.x + x, y: b.y + y, ids: b.ids.map(k => made[k].i), in: b.in.map(a => a.map(([k, q]) => [made[k].i, q])), out: b.out.map(([k, q]) => [made[k].i, q]) });
-    this.dirty = true; this.graph(); return { ids: made.filter(Boolean).map(n => n.i), miss };
+    this.dirty = true; this.graph(); return { ids: made.filter(Boolean).map(n => n.i), miss, gaps: open.filter(Boolean), torn: (bp.b || []).filter(b => !b.ids.every(k => made[k])).map(b => b.ids.map(k => made[k] || open[k]).filter(Boolean)) };
   }
-  layout() { return { n: [...this.N.values()].map(n => ({ i: n.i, t: n.t, x: n.x, y: n.y, l: n.l, off: n.off, c: structuredClone(n.c), st: structuredClone(n.st) })), l: this.L.map(l => ({ ...l, pts: l.pts ? l.pts.map(p => [...p]) : null })), g: structuredClone(this.s.groups), o: structuredClone(this.s.notes), b: structuredClone(this.s.boxes || []) }; }
+  // a grey box becomes the module it stands for, and gets the cables it was meant to have
+  fill(q, n) {
+    const s = this.s; s.gaps = s.gaps.filter(z => z !== q); const keep = []; let c = 0; for (const l of s.gapl || []) { if (l[0] === q.i) l[0] = n.i; if (l[2] === q.i) l[2] = n.i; const a = this.N.get(l[0]), b = this.N.get(l[2]); if (a && b) { if (b.I[l[3]]?.from) continue; if (this.why(l[0], l[1], l[2], l[3]) && b.I[l[3]]) continue; this.L.push({ a: l[0], o: l[1], b: l[2], i: l[3], pts: null, via: 0 }); b.used = Math.max(b.used || 0, l[3] + 1); c++; } else if ((a || s.gaps.some(z => z.i === l[0])) && (b || s.gaps.some(z => z.i === l[2]))) keep.push(l); } s.gapl = keep; this.dirty = true; this.graph(); return c;
+  }
+  layout() { return { n: [...this.N.values()].map(n => ({ i: n.i, t: n.t, x: n.x, y: n.y, l: n.l, off: n.off, f: n.f, c: structuredClone(n.c), st: structuredClone(n.st) })), l: this.L.map(l => ({ ...l, pts: l.pts ? l.pts.map(p => [...p]) : null })), g: structuredClone(this.s.groups), o: structuredClone(this.s.notes), b: structuredClone(this.s.boxes || []), q: structuredClone(this.s.gaps || []), ql: structuredClone(this.s.gapl || []), u: structuredClone(this.s.tunnels || []) }; }
   relayout(b) {                                                             // for undo and redo: puts the desk back, keeps every level that was bought
     const want = new Map(b.n.map(n => [n.i, n]));
     for (const i of [...this.N.keys()]) if (!want.has(i)) this.remove(i);
-    for (const w of b.n) { const n = this.N.get(w.i); if (n) { n.x = w.x; n.y = w.y; n.c = structuredClone(w.c); n.off = w.off; continue; } if (this.canPlace(w.t)) continue; const pool = this.s.pool[w.t]; let l = w.l, st = w.st; if (pool?.length) { const got = pool.sort((a, c) => a[0] - c[0]).pop(); l = got[0]; st = got[1] || {}; } else if (w.l > 1) l = 1; this.make(w.i, w.t, w.x, w.y, l, structuredClone(w.c), structuredClone(st || {})).off = w.off; }
-    this.L = b.l.filter(l => this.N.has(l.a) && this.N.has(l.b)).map(l => ({ ...l, pts: l.pts ? l.pts.map(p => [...p]) : null })); this.s.groups = structuredClone(b.g); this.s.notes = structuredClone(b.o); this.s.boxes = structuredClone(b.b || []); this.dirty = true; this.graph();
+    for (const w of b.n) { const n = this.N.get(w.i); if (n) { n.x = w.x; n.y = w.y; n.c = structuredClone(w.c); n.off = w.off; n.f = w.f; continue; } if (this.canPlace(w.t)) continue; const pool = this.s.pool[w.t]; let l = w.l, st = w.st; if (pool?.length) { const got = pool.sort((a, c) => a[0] - c[0]).pop(); l = got[0]; st = got[1] || {}; } else if (w.l > 1) l = 1; Object.assign(this.make(w.i, w.t, w.x, w.y, l, structuredClone(w.c), structuredClone(st || {})), { off: w.off, f: w.f }); }
+    this.L = b.l.filter(l => this.N.has(l.a) && this.N.has(l.b)).map(l => ({ ...l, pts: l.pts ? l.pts.map(p => [...p]) : null })); this.s.groups = structuredClone(b.g); this.s.notes = structuredClone(b.o); this.s.boxes = structuredClone(b.b || []); this.s.gaps = structuredClone(b.q || []); this.s.gapl = structuredClone(b.ql || []); this.s.tunnels = structuredClone(b.u || []); this.dirty = true; this.graph();
   }
 }
 const NIL = { size: 1, net: 1, cyc: 1, value: 0, q: 0, money: 0, res: 0, neu: 0, rep: 0, help: 0 };
@@ -278,7 +283,7 @@ function fileStat(v, k) {
   net = size * (1 + (m.enh || 0) * .5); if (m.comp) net *= .5 ** m.comp; if (m.loss) net *= .25 ** m.loss; if (m.slim) net *= .5;
   if (m.enc) cyc *= .5; if (m.lean) cyc *= .5;
   let rep = f.rep * q; if (m.scan) { val *= 4; rep *= 2; } if (m.sign) { val *= 2; rep *= 5; } if (m.tor) { val *= 5; rep *= 2; } if (m.rel) { val *= 10; rep *= 3; } if (m.dlc) val *= 2; if (m.hum) { val *= 10; rep *= 5; } if (m.ai) val *= f.ai * k.aim; if (m.lock) val *= .25;
-  let res = f.res * q, neu = q; if (m.ref) res *= 2; if (m.ana) res *= 1.5; if (m.dist) neu *= 2; if (m.ai) { res *= .1; neu *= .1; } if (m.lock) neu = res = 0;
+  let res = f.res * q * (m.ali && !m.hum ? 1 : f.lab), neu = q; if (m.ref) res *= 2; if (m.ana) res *= 1.5; if (m.dist) neu *= 2; if (m.ai) { res *= .1; neu *= .1; } if (m.lock) neu = res = 0;
   const help = m.stow ? f.rep * q * k.helpm : 0; if (m.stow) { rep = 0; if (!m.hide) val *= .5; } if (m.enc) val = 0; if (m.ali && !m.hum) val = 0; if (k.under) val = m.tor ? val * 10 : 0;
   return { size, net, cyc, q, value: val, money: val * q, res, neu, rep, help };
 }

@@ -87,6 +87,19 @@ The server decides who's outside by the address and by the headers a tunnel or p
 
 ## New in 0.4
 
+**0.4.4:** a cable tunnel, blueprints with grey boxes, and cables that stay exact.
+
+- **Cable tunnel.** A glass tube under the desk, as long as you make it, round a corner if you want. Any cable fits in it. Press the way out and it lists the ones waiting to be plugged in. Modules stand on top of it as usual.
+- **Turn a module round** (R), so it takes on the right and gives on the left.
+- **Blueprints leave grey boxes** for what you can't place yet, with the reason. Press one once you can, and its cables come too.
+- **Cables stay exact while you move things.** What you see while dragging is what you get when you let go.
+- **Copy and paste brings the arrangement, not the cables.** A blueprint still keeps them.
+- **The Range no longer gets stuck.** Climb goes to the highest level you can win, drops back after a loss, and tells you what's missing. Weak spots fit in any socket.
+- **Research pays by the kind of file.** Images, sound and later files teach a lab much more than text, and the research tree says how long something will take.
+- **Folders grow** to ten sockets, one upgrade at a time.
+- **The next step only asks for what's in reach.** Is it still far off, then it names something you can find out in the meantime.
+- **Completed awards at the top**, newest first.
+
 **0.4.3:** your own colours, a server light and a faster night shift.
 
 - **Pick your colours.** Settings has eight backgrounds and eight accents, and one of your own for both. Everything follows, and it stays easy to read whatever you choose.

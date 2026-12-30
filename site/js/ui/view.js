@@ -12,14 +12,16 @@ export const widgetH = d => d.widget ? Math.max(ROW, Math.floor(d.wh / ROW) * RO
 const rows = n => wideOf(n) > 200 ? Math.max(n.I.length, n.O.length) : n.I.length + n.O.length;
 export const heightOf = n => ROW + ROW * rows(n) + (n.d.pick ? ROW : 0) + widgetH(n.d) + (n.d.lv || n.d.extra ? ROW : 0);
 const outsAt = n => ROW + (wideOf(n) > 200 ? 0 : ROW * n.I.length + (n.d.pick ? ROW : 0) + widgetH(n.d));
-export const portAt = (n, io, x) => io === 'i' ? [n.x + PLUG, n.y + ROW * (x + 1.5) - UP] : [n.x + wideOf(n) - PLUG, n.y + outsAt(n) + ROW * (x + .5) - UP];
+// a module can be turned round: what goes in on the right, what comes out on the left
+export const turned = n => !!(n.box ? n.box.f : n.f), side = (n, io) => (io === 'i') === turned(n) ? 1 : -1;       // 1: this plug is on the right
+export const portAt = (n, io, x) => [side(n, io) > 0 ? n.x + wideOf(n) - PLUG : n.x + PLUG, io === 'i' ? n.y + ROW * (x + 1.5) - UP : n.y + outsAt(n) + ROW * (x + .5) - UP];
 
 // ---- boxes ----
 const views = new Map(); let list = null, front = new Map(), key = null, of = null;
 export const stale = () => { list = null; };
 const port = e => { const [n, x, io] = e[0], p = (io === 'i' ? n.I : n.O)[x], sum = k => () => e.reduce((a, [m, y]) => a + (m.I[y]?.[k] || 0), 0); return Object.create(p, { ends: { value: e }, ...(io === 'i' && e.length > 1 ? { fl: { get: sum('fl') }, stock: { get: sum('stock') } } : {}) }); };
 function show(b, g) {
-  let v = views.get(b.i); if (!v || v.box !== b) { v = { i: b.i, box: b, c: {}, st: {}, l: 0, prog: 0, stop: '', get x() { return this.box.x; }, get y() { return this.box.y; }, set x(q) { this.shift(q - this.box.x, 0); }, set y(q) { this.shift(0, q - this.box.y); }, shift(dx, dy) { this.box.x += dx; this.box.y += dy; for (const i of this.box.ids) { const n = ui.g.N.get(i); if (n) { n.x += dx; n.y += dy; } } }, get off() { return this.all().every(n => n.off); }, set off(q) { for (const n of this.all()) n.off = q; }, all() { return this.box.ids.map(i => ui.g.N.get(i)).filter(Boolean); }, get rate() { return this.all().some(n => n.rate > 0) ? 1 : 0; }, get why() { const w = this.all().filter(n => !n.off && (n.stop || n.why && !(n.d.proc && n.rate > 0))); return w.length ? w[0].d.n + ': ' + (w[0].stop || w[0].why).toLowerCase() : ''; } }; views.set(b.i, v); }
+  let v = views.get(b.i); if (!v || v.box !== b) { v = { i: b.i, box: b, c: {}, st: {}, l: 0, prog: 0, stop: '', get x() { return this.box.x; }, get y() { return this.box.y; }, set x(q) { this.shift(q - this.box.x, 0); }, set y(q) { this.shift(0, q - this.box.y); }, shift(dx, dy) { this.box.x += dx; this.box.y += dy; for (const i of this.box.ids) { const n = ui.g.N.get(i); if (n) { n.x += dx; n.y += dy; } } }, get off() { return this.all().every(n => n.off); }, set off(q) { for (const n of this.all()) n.off = q; }, all() { return this.box.ids.map(i => ui.g.N.get(i)).filter(Boolean); }, get f() { return this.box.f; }, set f(q) { this.box.f = q ? 1 : 0; }, get rate() { return this.all().some(n => n.rate > 0) ? 1 : 0; }, get why() { const w = this.all().filter(n => !n.off && (n.stop || n.why && !(n.d.proc && n.rate > 0))); return w.length ? w[0].d.n + ': ' + (w[0].stop || w[0].why).toLowerCase() : ''; } }; views.set(b.i, v); }
   if (v.d?.n !== b.n) v.d = { ...BOX, n: b.n }; const ends = (a, io) => a.map(([i, x]) => { const n = g.N.get(i); return n && (io === 'i' ? n.I : n.O)[x] ? [n, x, io] : null; }).filter(Boolean); v.I = b.in.map(a => ends(a, 'i')).filter(e => e.length).map(port); v.O = b.out.map(a => ends([a], 'o')).filter(e => e.length).map(port); return v;
 }
 export function all() {

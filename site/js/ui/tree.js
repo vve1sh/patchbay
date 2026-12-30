@@ -3,10 +3,11 @@ import { RS, SK, BRANCH } from '../content.js';
 import { MOD, CATS } from '../engine.js';
 import { T } from '../data.js';
 import { rules } from '../rules.js';
-import { fmt } from '../num.js';
+import { fmt, span } from '../num.js';
 import { Pan } from './pan.js';
 import { ui, on, emit, $, $$, el, ico, put, putH, cls, css, esc, touch, toast, clamp } from './dom.js';
 import { price, CUR } from './card.js';
+import { rates } from './hud.js';
 import * as desk from './desk.js';
 
 const box = $('#tree'), tp = $('#tpane'), OX = 1e5, map = $('#map'), lines = $('#lines'), info = $('#rinfo'); const NW = 190, NH = 56, GX = 236, GY = 72; let wz = 0, sx = 0, sy = 0, nodes = null, bands = [], sel = null, size = { w: 0, h: 0 };
@@ -43,8 +44,8 @@ export function upd() {
 function choose(id, e) { if (id && nodes[id].e._st === 'far') id = null; for (const x of $$('.rn.sel', map)) x.classList.remove('sel'); if (id && id === sel && !touch.matches) { learn(id); } sel = id; if (id) nodes[id].e.classList.add('sel'); info.hidden = !id; info._h = null; if (id) showInfo(1); }
 function showInfo(fresh) {
   const g = ui.g, r = RS[sel], l = g.s.rs[r.id] || 0, st = state(g, r), c = rules.rsCost(g, r), can = (st === 'open' || st === 'some') && g.have(r.cur) >= c, miss = r.need.filter(n => !g.s.rs[n]);
-  if (fresh || info.dataset.r !== r.id + l) { info.dataset.r = r.id + l; info.style.setProperty('--c', BRANCH[r.b][1]); info.innerHTML = `<header><span class="ri">${ico(r.i)}</span><h3>${esc(r.n)}</h3><button class="px" aria-label="Close">${ico('close')}</button></header><p>${esc(r.d)}</p>${r.gives ? `<div class="gives">${r.gives.map(m => `<div style="--k:${CATS[MOD[m].cat].c}">${ico(MOD[m].i)}<span><b>${esc(MOD[m].n)}</b><small>${esc(MOD[m].d)}</small></span></div>`).join('')}</div>` : ''}${miss.length ? `<p class="say">First: ${miss.map(n => esc(state(g, RS[n]) === 'far' ? 'something you don\'t know yet' : RS[n].n)).join(' and ')}</p>` : ''}<button class="b go lb"></button>`; $('.px', info).onclick = () => choose(null); $('.lb', info).onclick = () => learn(r.id); }
-  const b = $('.lb', info); b.hidden = st === 'near'; putH(b, st === 'done' ? `${ico('check')}You know this` : `Find out ${price(r.cur, c)}`); b.disabled = !can;
+  if (fresh || info.dataset.r !== r.id + l) { info.dataset.r = r.id + l; info.style.setProperty('--c', BRANCH[r.b][1]); info.innerHTML = `<header><span class="ri">${ico(r.i)}</span><h3>${esc(r.n)}</h3><button class="px" aria-label="Close">${ico('close')}</button></header><p>${esc(r.d)}</p>${r.gives ? `<div class="gives">${r.gives.map(m => `<div style="--k:${CATS[MOD[m].cat].c}">${ico(MOD[m].i)}<span><b>${esc(MOD[m].n)}</b><small>${esc(MOD[m].d)}</small></span></div>`).join('')}</div>` : ''}${miss.length ? `<p class="say">First: ${miss.map(n => esc(state(g, RS[n]) === 'far' ? 'something you don\'t know yet' : RS[n].n)).join(' and ')}</p>` : ''}<p class="say eta"></p><button class="b go lb"></button>`; $('.px', info).onclick = () => choose(null); $('.lb', info).onclick = () => learn(r.id); }
+  const b = $('.lb', info); { const left = c - g.have(r.cur), f = rates(g)[r.cur] * (g.k.time || 1) * g.haste, e = $('.eta', info); if (e) { e.hidden = !(st === 'open' || st === 'some') || left <= 0; put(e, f > 0 ? `In ${span(left / f)}, at ${fmt(f)} a second` : 'Nothing coming in right now'); } } b.hidden = st === 'near'; putH(b, st === 'done' ? `${ico('check')}You know this` : `Find out ${price(r.cur, c)}`); b.disabled = !can;
 }
 function learn(id) {
   const g = ui.g, n = nodes[id]; if (!rules.buyRs(g, id)) { n.e.classList.remove('nope'); void n.e.offsetWidth; n.e.classList.add('nope'); return; } n.e.classList.remove('got'); void n.e.offsetWidth; n.e.classList.add('got'); for (const [, p] of n.in || []) { p.classList.remove('draw'); void p.getBoundingClientRect(); p.classList.add('draw'); }

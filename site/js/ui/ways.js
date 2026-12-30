@@ -5,17 +5,21 @@
 // It knows nothing about the page. cards: [{x, y, w, h}], cables: [{x1, y1, x2, y2, net, kind, A, B, P}]: A and B are the cards at both ends, net the plug it comes out of, kind what flows through it, P the way it takes now.
 export const E = 22; const IN = 4;
 const lo = Math.min, hi = Math.max, ab = Math.abs;
-export const simple = (x1, y1, x2, y2) => ab(y1 - y2) < .6 && x2 > x1 ? [[x1, y1], [x2, y2]] : x2 - x1 >= E * 2 - 1 ? [[x1, y1], [x1 + E, y1], [x1 + E, y2], [x2, y2]] : [[x1, y1], [x1 + E, y1], [x1 + E, (y1 + y2) / 2], [x2 - E, (y1 + y2) / 2], [x2 - E, y2], [x2, y2]];
+// da, db: which way a cable leaves and arrives. 1 is to the right, as usual; -1 to the left, for a module that is turned round
+const S1 = (x1, da) => x1 + da * E, S2 = (x2, db) => x2 - db * E;
+export const simple = (x1, y1, x2, y2, da = 1, db = 1) => { const a = S1(x1, da), b = S2(x2, db); if (da === db && ab(y1 - y2) < .6 && (x2 - x1) * da > 0) return [[x1, y1], [x2, y2]]; const x = da > 0 ? hi(a, db < 0 ? b : a) : lo(a, db > 0 ? b : a); return (x2 - x) * db >= E - 1 ? [[x1, y1], [x, y1], [x, y2], [x2, y2]] : [[x1, y1], [a, y1], [a, (y1 + y2) / 2], [b, (y1 + y2) / 2], [b, y2], [x2, y2]]; };
 // every way worth looking at
 export function ways(c, cards) {
-  const { x1, y1, x2, y2 } = c, a = x1 + E, b = x2 - E, L = [], z = x => L.push([[x1, y1], [x, y1], [x, y2], [x2, y2]]); if (ab(y1 - y2) < .6 && x2 > x1) L.push([[x1, y1], [x2, y2]]); const fwd = b >= a - 1;
-  const xl = lo(a, b) - 1, xr = hi(a, b) + 1, yt = lo(y1, y2), yb = hi(y1, y2), X = new Set([a]), Y = new Set(); if (fwd) X.add(b);
-  for (const o of cards) { const r = o.x + o.w, d = o.y + o.h; if (fwd && o.y < yb + 30 && d > yt - 30) { if (o.x > a && o.x < b) X.add(o.x); if (r > a && r < b) X.add(r); } if (r > xl && o.x < xr && d > yt - 420 && o.y < yb + 420) { Y.add(o.y); Y.add(d); } }
-  if (fwd && ab(y1 - y2) >= .6) for (const x of [...X].sort((p, q) => p - q).slice(0, 14)) z(x); if (fwd) z.n = 1;
+  const { x1, y1, x2, y2, da = 1, db = 1 } = c, a = S1(x1, da), b = S2(x2, db), L = [], z = x => L.push([[x1, y1], [x, y1], [x, y2], [x2, y2]]); if (da === db && ab(y1 - y2) < .6 && (x2 - x1) * da > 0) L.push([[x1, y1], [x2, y2]]); const u = da !== db, fwd = u || (b - a) * da >= -1, in1 = x => (x - a) * da >= -1 && (b - x) * db >= -1;      // u: both ends on the same side, so it goes round like a U
+  const xl = lo(a, b) - 1, xr = hi(a, b) + 1, yt = lo(y1, y2), yb = hi(y1, y2), X = new Set(u ? [da > 0 ? hi(a, b) : lo(a, b)] : [a]), Y = new Set(); if (fwd && !u) X.add(b);
+  for (const o of cards) { const r = o.x + o.w, d = o.y + o.h; if (fwd && o.y < yb + 30 && d > yt - 30) for (const q of [o.x, r]) if (q > xl - (u ? 300 : -1) && q < xr + (u ? 300 : -1) && in1(q)) X.add(q); if (r > xl && o.x < xr && d > yt - 420 && o.y < yb + 420) { Y.add(o.y); Y.add(d); } }
+  if (fwd && ab(y1 - y2) >= .6) for (const x of [...X].sort((p, q) => ab(p - a) - ab(q - a)).slice(0, 14)) z(x); if (fwd) z.n = 1;
   const far = y => hi(0, yt - y) + hi(0, y - yb); for (const y of [...Y].filter(y => ab(y - y1) > 3 && ab(y - y2) > 3).sort((p, q) => far(p) - far(q) || ab(p - y1) - ab(q - y1)).slice(0, 18)) L.push([[x1, y1], [a, y1], [a, y], [b, y], [b, y2], [x2, y2]]);
-  if (!L.length) L.push(simple(x1, y1, x2, y2)); return L;
+  if (!L.length) L.push(simple(x1, y1, x2, y2, da, db)); return L;
 }
-const under = (P, c, cards) => { let n = 0; for (let i = 1; i < P.length; i++) { const p = P[i - 1], q = P[i], l = lo(p[0], q[0]), r = hi(p[0], q[0]), t = lo(p[1], q[1]), d = hi(p[1], q[1]); for (const o of cards) { const L = o === c.B ? c.x2 + 1 : o.x + IN, R = o === c.A ? c.x1 - 1 : o.x + o.w - IN; if (r > L && l < R && d > o.y + IN && t < o.y + o.h - IN) n++; } } return n; };
+// the part of a module a cable can't go through: all of it, but at its own two ends only what is behind the plug
+const wall = (o, c) => { let L = o.x + IN, R = o.x + o.w - IN; if (o === c.B) { if ((c.db ?? 1) > 0) L = c.x2 + 1; else R = c.x2 - 1; } if (o === c.A) { if ((c.da ?? 1) > 0) R = lo(R, c.x1 - 1); else L = hi(L, c.x1 + 1); } return [L, R]; };
+const under = (P, c, cards) => { let n = 0; for (let i = 1; i < P.length; i++) { const p = P[i - 1], q = P[i], l = lo(p[0], q[0]), r = hi(p[0], q[0]), t = lo(p[1], q[1]), d = hi(p[1], q[1]); for (const o of cards) { const [L, R] = wall(o, c); if (r > L && l < R && d > o.y + IN && t < o.y + o.h - IN) n++; } } return n; };
 const size = P => { let m = P.length * 90; for (let i = 1; i < P.length; i++) m += ab(P[i][0] - P[i - 1][0]) + ab(P[i][1] - P[i - 1][1]); return m; };
 const clean = P => { const T = []; for (const q of P) { for (;;) { const l = T[T.length - 1], k = T[T.length - 2]; if (l && ab(q[0] - l[0]) + ab(q[1] - l[1]) < .6) T.pop(); else if (k && (k[0] === l[0] && l[0] === q[0] || k[1] === l[1] && l[1] === q[1])) T.pop(); else break; } T.push(q); } return T; };
 // who shares a line with whom: cables out of the same plug, or cables of one kind into the same module, whichever are more
@@ -25,17 +29,17 @@ export function streams(cables) {
 }
 // along with a cable that's there already: onto it as soon as possible when both go to the same module, or off it as late as possible when both come out of the same plug
 function along(c, F, L) {
-  const P = F.P, n = P.length, { x1, y1, x2, y2 } = c, a = x1 + E, b = x2 - E;
+  const P = F.P, n = P.length, { x1, y1, x2, y2, da = 1, db = 1 } = c, a = S1(x1, da), b = S2(x2, db);
   for (let i = 0; i < n - 1; i++) {
     const p = P[i], q = P[i + 1], h = p[1] === q[1], right = q[0] > p[0], down = q[1] > p[1];
-    if (F.to === c.to) { const rest = [...P.slice(i + 1, n - 1), [b, P[n - 1][1]], [b, y2], [x2, y2]]; if (h && i === n - 2) { if (a < b) L.push(clean([[x1, y1], [a, y1], [a, p[1]], ...rest])); } else if (h ? right ? a < q[0] : a > q[0] : p[0] >= a - 1 && (down ? y1 < q[1] : y1 > q[1])) L.push(clean(h ? [[x1, y1], [a, y1], [a, p[1]], ...rest] : [[x1, y1], [p[0], y1], ...rest])); }
-    if (F.net === c.net && i) { const head = P.slice(0, i + 1); if (h ? right ? b > p[0] : b < p[0] : p[0] <= b + 1 && (down ? y2 > p[1] : y2 < p[1])) L.push(clean(h ? [...head, [b, p[1]], [b, y2], [x2, y2]] : [...head, [p[0], y2], [x2, y2]])); }
+    if (F.to === c.to) { const rest = [...P.slice(i + 1, n - 1), [b, P[n - 1][1]], [b, y2], [x2, y2]]; if (h && i === n - 2) { if ((b - a) * db > 0) L.push(clean([[x1, y1], [a, y1], [a, p[1]], ...rest])); } else if (h ? right ? a < q[0] : a > q[0] : (p[0] - a) * da >= -1 && (down ? y1 < q[1] : y1 > q[1])) L.push(clean(h ? [[x1, y1], [a, y1], [a, p[1]], ...rest] : [[x1, y1], [p[0], y1], ...rest])); }
+    if (F.net === c.net && i) { const head = P.slice(0, i + 1); if (h ? right ? b > p[0] : b < p[0] : (b - p[0]) * db >= -1 && (down ? y2 > p[1] : y2 < p[1])) L.push(clean(h ? [...head, [b, p[1]], [b, y2], [x2, y2]] : [...head, [p[0], y2], [x2, y2]])); }
   }
 }
 // no simple way that stays clear of the modules: look for one step by step, along the edges of everything that's near
 function maze(c, cards) {
-  const { x1, y1, x2, y2 } = c, a = x1 + E, b = x2 - E, X = new Set([a, b]), Y = new Set([y1, y2]); for (const o of cards) { X.add(o.x); X.add(o.x + o.w); Y.add(o.y); Y.add(o.y + o.h); } const xs = [...X].sort((p, q) => p - q), ys = [...Y].sort((p, q) => p - q), W = xs.length, H = ys.length; if (W * H > 6000) return null;
-  const R = cards.map(o => [o === c.B ? x2 + 1 : o.x + IN, o.y + IN, o === c.A ? x1 - 1 : o.x + o.w - IN, o.y + o.h - IN]).filter(o => o[2] > o[0]), sh = new Uint8Array(W * H), sv = new Uint8Array(W * H);                     // is the piece to the right, and the piece down, blocked?
+  const { x1, y1, x2, y2, da = 1, db = 1 } = c, a = S1(x1, da), b = S2(x2, db), X = new Set([a, b]), Y = new Set([y1, y2]); for (const o of cards) { X.add(o.x); X.add(o.x + o.w); Y.add(o.y); Y.add(o.y + o.h); } const xs = [...X].sort((p, q) => p - q), ys = [...Y].sort((p, q) => p - q), W = xs.length, H = ys.length; if (W * H > 6000) return null;
+  const R = cards.map(o => { const [l, r] = wall(o, c); return [l, o.y + IN, r, o.y + o.h - IN]; }).filter(o => o[2] > o[0]), sh = new Uint8Array(W * H), sv = new Uint8Array(W * H);                     // is the piece to the right, and the piece down, blocked?
   for (const r of R) for (let i = 0; i < W; i++) { const l = xs[i], n = xs[i + 1] ?? l; if (l >= r[2] || (n <= r[0] && l <= r[0])) continue; for (let j = 0; j < H; j++) { const t = ys[j], d = ys[j + 1] ?? t; if (t > r[1] && t < r[3] && n > r[0] && l < r[2]) sh[j * W + i] = 1; if (l > r[0] && l < r[2] && d > r[1] && t < r[3]) sv[j * W + i] = 1; } }
   const s0 = (ys.indexOf(y1) * W + xs.indexOf(a)) * 2, end = (ys.indexOf(y2) * W + xs.indexOf(b)) * 2, D = new Float64Array(W * H * 2).fill(1e9), from = new Int32Array(W * H * 2).fill(-1), Q = [[0, s0]]; D[s0] = 0; let last = -1; const TURN = 90;      // even: arrived sideways, odd: up or down
   const push = e => { let i = Q.push(e) - 1; while (i) { const k = (i - 1) >> 1; if (Q[k][0] <= e[0]) break; Q[i] = Q[k]; i = k; } Q[i] = e; }, pop = () => { const t = Q[0], e = Q.pop(), n = Q.length; if (n) { let i = 0; for (;;) { let k = i * 2 + 1; if (k >= n) break; if (k + 1 < n && Q[k + 1][0] < Q[k][0]) k++; if (Q[k][0] >= e[0]) break; Q[i] = Q[k]; i = k; } Q[i] = e; } return t; };
@@ -46,7 +50,7 @@ function maze(c, cards) {
 // Stops as soon as it can't be cheaper than `max` any more. `say` gets the separate numbers
 export function price(P, c, cards, S, max = 1e9, say) {
   const n = P.length; let len = 0, jog = 0; for (let i = 1; i < n; i++) { const m = ab(P[i][0] - P[i - 1][0]) + ab(P[i][1] - P[i - 1][1]); len += m; if (i > 1 && i < n - 1 && m < 24) jog++; }
-  const late = n > 2 ? hi(0, P[1][0] - c.x1 - E) / 200 : 0; let sum = 1.6 * (len - ab(c.x1 - c.x2) - ab(c.y1 - c.y2)) / 200 + .7 * (n - 2) + 2.2 * late + 1.5 * jog + (n > 4 ? .4 : 0); const most = .9 * len / 200; if (sum - most >= max) return 1e9;
+  const late = n > 2 && (c.da ?? 1) === (c.db ?? 1) ? hi(0, ab(P[1][0] - c.x1) - E) / 200 : 0; let sum = 1.6 * (len - ab(c.x1 - c.x2) - ab(c.y1 - c.y2)) / 200 + .7 * (n - 2) + 2.2 * late + 1.5 * jog + (n > 4 ? .4 : 0); const most = .9 * len / 200; if (sum - most >= max) return 1e9;
   const un = under(P, c, cards); sum += 300 * lo(4, un); if (sum - most >= max) return 1e9; let cross = 0, same = 0, own = 0, close = 0, apart = 0, aside = 0;
   for (let i = 1; i < n; i++) {
     const p = P[i - 1], q = P[i], l = lo(p[0], q[0]), r = hi(p[0], q[0]), t = lo(p[1], q[1]), d = hi(p[1], q[1]), h = d - t < .5, mid = i > 1 && i < n - 1; let T = 0, A = 0, T2 = 0, A2 = 0, by = null;
@@ -68,7 +72,7 @@ export const pieces = (P, c) => { const L = []; for (let i = 1; i < P.length; i+
 // lay them out: those in `todo`, or all of them. `quick` is for while something is being dragged: only what has to move
 export function choose(cards, cables, todo = cables, rounds = 1, quick) {
   streams(cables); const S = new Map(), T = new Set(todo), G = new Map(), add = (k, c) => { if (G.has(k)) G.get(k).push(c); else G.set(k, [c]); }, put = (c, P) => { c.P = P; S.set(c, pieces(P, c)); };
-  for (const c of cables) { c.P ??= simple(c.x1, c.y1, c.x2, c.y2); if (c.C || !T.has(c)) S.set(c, pieces(c.C || c.P, c)); if (!c.C) { add('>' + c.to, c); add(c.net, c); } }
+  for (const c of cables) { c.P ??= simple(c.x1, c.y1, c.x2, c.y2, c.da, c.db); if (c.C || !T.has(c)) S.set(c, pieces(c.C || c.P, c)); if (!c.C) { add('>' + c.to, c); add(c.net, c); } }
   const order = [...todo].filter(c => !c.C).sort((a, b) => ab(a.x1 - a.x2) + ab(a.y1 - a.y2) - ab(b.x1 - b.x2) - ab(b.y1 - b.y2) || a.y1 - b.y1), room = new Map();
   const around = c => { let r = room.get(c); if (r) return r; const x0 = lo(c.x1, c.x2) - 60, x3 = hi(c.x1, c.x2) + 60, y0 = lo(c.y1, c.y2) - 440, y3 = hi(c.y1, c.y2) + 440, some = cards.filter(o => o.x < x3 && o.x + o.w > x0 && o.y < y3 && o.y + o.h > y0); r = { some, x0: lo(x0, ...some.map(o => o.x)), x3: hi(x3, ...some.map(o => o.x + o.w)), y0: lo(y0, ...some.map(o => o.y)), y3: hi(y3, ...some.map(o => o.y + o.h)) }; r.near = cards.filter(o => o.x < r.x3 && o.x + o.w > r.x0 && o.y < r.y3 && o.y + o.h > r.y0); room.set(c, r); return r; };
   const others = (c, r) => { const L = []; for (const [d, Q] of S) if (d !== c) for (const s of Q) if (s[0] < r.x3 && s[2] > r.x0 && s[1] < r.y3 && s[3] > r.y0) L.push(s); return L; };

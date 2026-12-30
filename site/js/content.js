@@ -16,6 +16,7 @@ up('vac', 'Vaccine lab', 'needle', 'Turns viruses into money, and into immunity:
 up('gpu', 'Graphics cards', 'expansionCardVariant', 'Digs for coins, and much more later. Comes with a pebble miner and a stall to sell them.', 2e6, 1, 1, { gives: ['gpu', 'mine_pebble', 'stall'], see: 4e5 });
 up('lab', 'Lab', 'microscope', 'Opens the research tree. Labs learn from any file.', 1e7, 1, 1, { gives: ['lab'], see: 2e6 });
 up('home', 'Your homelab', 'serverNetwork', 'Three modules that run on real numbers from home: packets, visitors turned away, and downloads.', 5e5, 1, 1, { gives: ['homeline', 'doorman', 'courier'], need: g => !!g.s.home && (g.s.tot.money || 0) > 2e5 });
+up('slots', 'Bigger folders', 'folder', 'One more socket on every folder, up to ten.', 2e5, 60, 5, { after: 'quar' });
 up('buyer', 'Buyer', 'cartArrowUp', 'Presses Upgrade for you, within a budget that you set.', 1e9, 1, 1, { gives: ['buyer'], see: 1e8 });
 up('snd', 'Sound grabber', 'waveform', 'A hundred times bigger again, and more than worth it.', 5e09, 1, 1, { gives: ['dl_sound'], see: 2.5e08 });
 up('vid', 'Video grabber', 'filmstrip', 'Now you need some real bandwidth.', 5e16, 1, 1, { gives: ['dl_video'], see: 2.5e15 });
@@ -31,7 +32,9 @@ up('floor', 'Bigger factory', 'factory', 'Floor space for five more machines.', 
 
 // ---------- research ----------
 export const BRANCH = { net: ['Speed', '#38bdf8'], coin: ['Coins', '#fcd34d'], file: ['Files', '#2dd4bf'], lab: ['Labs', '#7dd3fc'], hack: ['The Range', '#a3e635'], code: ['Code', '#818cf8'], ai: ['Machine mind', '#c084fc'], fab: ['Factory', '#e0b088'], far: ['Visitors', '#f472b6'] };
-export const RS = {}; let br = ''; const rs = (id, n, i, d, c, need, o = {}) => { RS[id] = { id, b: br, n, i, d, c, need: need ? [].concat(need) : [], max: 1, grow: 1, cur: 'research', ...o }; };
+export const RS = {}; let br = ''; // later research costs more than what is written here: labs learn faster since 0.4.4, and this keeps the long game as long as it was
+const late = c => c > 5e14 ? +(c * Math.min(60, (c / 5e14) ** .25)).toPrecision(2) : c;
+const rs = (id, n, i, d, c, need, o = {}) => { if (!o.cur) c = late(c); RS[id] = { id, b: br, n, i, d, c, need: need ? [].concat(need) : [], max: 1, grow: 1, cur: 'research', ...o }; };
 br = 'net';
 rs('r_mix', 'Joining cores', 'sitemap', 'The clock mixer: five cores in, and share them out as you like.', 15, null, { gives: ['mix_clock'] });
 rs('r_route', 'Routing', 'routerNetwork', 'Mixers for download and upload speed.', 60, 'r_mix', { gives: ['mix_down', 'mix_up'] });
@@ -75,7 +78,7 @@ rs('r_relic', 'Digging for relics', 'treasureChest', 'One in ten files is worth 
 rs('r_polish', 'Polishing', 'shimmer', 'Twice the quality, and room for three more enhancements.', 1e20, 'r_relic', { gives: ['polish'] });
 rs('r_perfect', 'Perfection', 'diamond', 'Three times the quality on top.', 1.2e22, 'r_polish', { gives: ['perfect'] });
 br = 'lab';
-rs('r_lab', 'More labs', 'microscope', 'One more lab each time.', 200, null, { max: 6, grow: 3000 });
+rs('r_lab', 'More labs', 'microscope', 'One more lab each time.', 200, null, { max: 6, grow: 1200 });
 rs('r_quick', 'Quicker labs', 'speedometer', 'Labs work a third faster each time.', 500, 'r_lab', { max: 20, grow: 40 });
 rs('r_refine', 'Refining', 'filter', 'Twice the research from the same file.', 4e07, 'r_quick', { gives: ['refine'] });
 rs('r_ana', 'Pre-reading', 'textSearch', 'Half as much research again.', 4e12, 'r_refine', { gives: ['preread'] });
