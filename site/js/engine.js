@@ -99,12 +99,12 @@ export class Game {
       const pack = a => { const r = a.map(p => p.stock > 0 && p.v ? [p.v.key, +p.stock.toPrecision(12)] : 0); while (r.length && !r[r.length - 1]) r.pop(); return r; };
       const a = pack(n.I), b = pack(n.O); if (a.length) o.a = a; if (b.length) o.b = b; s.nodes.push(o);
     }
-    s.links = this.L.map(l => l.via ? [l.a, l.o, l.b, l.i, l.pts || 0, l.via] : l.pts?.length ? [l.a, l.o, l.b, l.i, l.pts] : [l.a, l.o, l.b, l.i]); s.saved = Date.now(); return s;
+    s.links = this.L.map(l => l.via ? [l.a, l.o, l.b, l.i, l.pts || 0, l.via, ...(l.vp ? [l.vp] : [])] : l.pts?.length ? [l.a, l.o, l.b, l.i, l.pts] : [l.a, l.o, l.b, l.i]); s.saved = Date.now(); return s;
   }
   load(s) {
     this.fresh(); const { nodes, links, ...rest } = structuredClone(s), base = this.s; this.s = { ...base, ...rest, tile: rest.tile || 0 }; this.rules.fresh?.(this);
     for (const o of nodes || []) { if (!MOD[o.t]) continue; const n = this.make(o.i, o.t, o.x, o.y, o.l, o.c, o.st); n.off = !!o.off; n.f = o.f ? 1 : 0; n.prog = o.p || 0; n.keep = [o.a || [], o.b || []]; this.s.next = Math.max(this.s.next, o.i + 1); }
-    for (const l of links || []) if (this.N.has(l[0]) && this.N.has(l[2])) this.L.push({ a: l[0], o: l[1], b: l[2], i: l[3], pts: l[4] || null, via: l[5] || 0 });
+    for (const l of links || []) if (this.N.has(l[0]) && this.N.has(l[2])) this.L.push({ a: l[0], o: l[1], b: l[2], i: l[3], pts: l[4] || null, via: l[5] || 0, vp: Array.isArray(l[6]) ? l[6] : null });
     this.bump(); this.rules.mults(this, 0); this.graph(); return this;
   }
 

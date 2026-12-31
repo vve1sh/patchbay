@@ -6,7 +6,7 @@ export const key = me.id === 'home' ? 'patchbay-' : `patchbay-${me.id}-`;       
 export const post = async (u, b) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}), signal: AbortSignal.timeout(8000) }); return [r.status, await r.json().catch(() => ({}))]; };
 
 // ---- once a minute: how smooth it runs, how busy it is, which buttons get used and what goes wrong. The welcome page tells people about it ----
-let clicks = {}, faults = [], frames = 0, since = performance.now(), busy = 0, last = 0, off = w === null; const VERSION = '0.4.4';
+let clicks = {}, faults = [], frames = 0, since = performance.now(), busy = 0, last = 0, off = w === null; const VERSION = '0.4.5';
 export const frame = () => { frames++; }, count = k => { k = String(k).replace(/\W/g, '').slice(0, 20); if (k) clicks[k] = (clicks[k] || 0) + 1; };
 for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, () => { const n = Date.now(); busy += Math.min(15e3, last ? n - last : 0); last = n; }, { capture: true, passive: true });
 addEventListener('click', e => { const b = e.target.closest?.('#top [data-id],#tools [data-id],#shop [data-id],#cats [data-id],#cats [data-c],#tabs [data-t],#selbar [data-id]'); if (b) count(b.dataset.id || b.dataset.c || b.dataset.t); }, true);

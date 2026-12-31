@@ -24,6 +24,7 @@ export function face(c, n, o) {
   const warn = says(n); c.globalAlpha = a; box(c, x, y, W, h, 14); c.fillStyle = mix(tone.far, k, ui.heat ? .3 : .1); c.fill();
   if (o.ring || o.sel) { c.globalAlpha = a * (o.ring ? .2 + .16 * Math.sin(o.now / 190) : .2); c.lineWidth = 12 * Math.max(1, .4 * px); c.strokeStyle = tone.acc; c.stroke(); c.globalAlpha = a; more ||= !!o.ring; }
   c.strokeStyle = o.sel || o.ring ? tone.acc : warn ? '#b98a22' : mix(tone.edge, k, o.hot ? .85 : .36); c.lineWidth = (o.sel ? 2.4 : warn || o.hot ? 1.8 : 1.2) * Math.max(1, px); c.stroke();
+  if (n.flash) { const t = (o.now - n.flash.t) / 850; if (t >= 1) n.flash = null; else { const s = t < .12 ? Math.max(0, t) / .12 : 1 - (t - .12) / .88; c.globalAlpha = a * .5 * s; c.fillStyle = n.flash.c; c.fill(); c.globalAlpha = a * s; c.strokeStyle = n.flash.c; c.lineWidth = 3 * Math.max(1, .7 * px); c.stroke(); c.globalAlpha = a; more = true; } }
   const ic = path(d.i, ICON[d.i] || ICON.helpCircleOutline);
   if (z < .2) { const s = Math.min(W, h) * .64; put(c, ic, x + (W - s) / 2, y + (h - s) / 2, s / 24, k); c.restore(); return more; }
   c.textBaseline = 'middle';

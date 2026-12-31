@@ -87,6 +87,13 @@ The server decides who's outside by the address and by the headers a tunnel or p
 
 ## New in 0.4
 
+**0.4.5:** better tunnels, and a flash on the Range.
+
+- **Junctions.** Press a tunnel where you want one, or let go of a cable on it. More cables go in and out there, and dragged away it gets a branch.
+- **Press a tunnel for everything about it:** what's waiting, what runs through, a junction, or taking it away. Every opening works both ways now.
+- **Tunnels are part of the grid.** Squares of the desk cut out, with glass on top, and cables slip under the edge where the glass is missing.
+- **Green when you get in, red when you don't.** A target on the Range flashes, close by and from far away.
+
 **0.4.4:** a cable tunnel, blueprints with grey boxes, and cables that stay exact.
 
 - **Cable tunnel.** A glass tube under the desk, as long as you make it, round a corner if you want. Any cable fits in it. Press the way out and it lists the ones waiting to be plugged in. Modules stand on top of it as usual.
