@@ -99,6 +99,7 @@ The server decides who's outside by the address and by the headers a tunnel or p
 - **Folders grow** to ten sockets, one upgrade at a time.
 - **The next step only asks for what's in reach.** Is it still far off, then it names something you can find out in the meantime.
 - **Completed awards at the top**, newest first.
+- **Your own colours from the first moment.** The page no longer opens in green first.
 
 **0.4.3:** your own colours, a server light and a faster night shift.
 

@@ -1,6 +1,7 @@
 // The colours of the desk. You pick a background and an accent; every other shade follows from those two.
 // Each shade is written down as it is on the forest green desk. For another background it keeps its lightness and only changes its hue and how colourful it is, so what was easy to read stays easy to read.
 import { ui, $ } from './dom.js';
+import { me } from './me.js';
 
 // name: the shade in forest green. The first ones are css variables with the whole colour, the ones in SEE hold only the three numbers, for see-through layers
 const SHADE = { bg: '#08150e', glow: '#112c1d', txt: '#eef3ee', head: '#dbe5dd', mut: '#a6b8ac', dim: '#849a8d', menu: '#13241b', panetop: '#12221a', low: '#0c1a12', far: '#0f1e16', well: '#0b1711', bright: '#f9fbf8', name: '#f5f8f4', tip: '#15271d', edge: '#1f3528', row: '#e3ebe4', marks: '#b4c4b9', term: '#cfe8d6', black: '#030805', level: '#9cb0a3' };
@@ -25,9 +26,11 @@ export const dot = b => { const [H = 155, k = 1, d = 0] = mood(b); return { glow
 export const tone = shades(); let is = '';
 export const see = (k, a) => `rgba(${rgb(tone[k]).join()},${a})`;
 const KEY = 'patchbay-look', local = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
-export const look = () => { const l = ui.g?.s.set.look || local() || {}; return { b: isHex(l.b) || BACK.some(x => x[0] === l.b) ? l.b : 'forest', a: isHex(l.a) ? l.a : ACCENT[0][0] }; };
+export const look = () => { const l = ui.g?.s.set.look || local() || me.look || {}; return { b: isHex(l.b) || BACK.some(x => x[0] === l.b) ? l.b : 'forest', a: isHex(l.a) ? l.a : ACCENT[0][0] }; };
 export function dress(l = look()) {
-  const id = l.b + l.a; if (id === is) return false; is = id; Object.assign(tone, shades(l.b, l.a)); const r = document.documentElement.style; for (const k in SHADE) r.setProperty('--' + k, tone[k]); for (const k in SEE) r.setProperty('--' + k, rgb(tone[k]).join(' ')); r.setProperty('--acc', tone.acc); r.setProperty('--glim', rgb(tone.acc).join(' ')); $('meta[name=theme-color]')?.setAttribute('content', tone.bg); return true;
+  const id = l.b + l.a; if (id === is) return false; if (!ui.g && !local() && !me.look) return false;      // nobody knows yet: first.js keeps it dark until the game is there
+  is = id; Object.assign(tone, shades(l.b, l.a)); const r = document.documentElement.style; for (const k in SHADE) r.setProperty('--' + k, tone[k]); for (const k in SEE) r.setProperty('--' + k, rgb(tone[k]).join(' ')); r.setProperty('--acc', tone.acc); r.setProperty('--glim', rgb(tone.acc).join(' ')); $('meta[name=theme-color]')?.setAttribute('content', tone.bg);
+  try { const c = {}; for (const k of r) if (k.startsWith('--')) c[k] = r.getPropertyValue(k).trim(); localStorage.setItem('patchbay-dress', JSON.stringify(c)); if (ui.g?.s.set.look) localStorage.setItem(KEY, JSON.stringify(l)); } catch { } return true;
 }
 // it's in your saved game, so your other devices get it too, and on this device, so a new game starts with it
 export function wear(l) { l = { ...look(), ...l }; if (ui.g) ui.g.s.set.look = l; try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { } return dress(l); }

@@ -48,6 +48,10 @@ def keep(n, r, d=DATA, days=DAYS):                                 # whole or no
             for x in old[:-days]: os.remove(os.path.join(d, x))
     with open(f + '.new', 'w', encoding='utf-8') as h: json.dump(r, h, separators=(',', ':')); h.flush(); os.fsync(h.fileno())
     os.replace(f + '.new', f)
+def colours(d):                                                            # the background and accent of the newest saved game, for a device that doesn't know them yet
+    r = max((x for x in (read(n, d) for n in range(1, 5)) if x), key=lambda x: x.get('at') or 0, default=None); st = r['game'].get('set') if r else None; l = st.get('look') if isinstance(st, dict) else None
+    return {k: v for k in 'ba' if isinstance(v := l.get(k), str) and len(v) < 12} if isinstance(l, dict) else None
+
 def letter(who, read=False):                                              # a message for one player, shown once: data/news/<player>.json with {"t": title, "d": text, "l": [[icon, title, text], ...]}
     f = os.path.join(DATA, 'news', re.sub(r'\W', '', who) + '.json')
     try:
@@ -84,7 +88,7 @@ class H(BaseHTTPRequestHandler):
         if not s.who() and u not in OPEN:
             if u != '/': return s.out(401, {'error': 'code'})
             f = FILES['/door.html']; return s.out(304, b'', f[1], None, f[3]) if s.headers.get('If-None-Match') == f[3] else s.out(200, f[0], f[1], f[2], f[3])
-        if u == '/me': return s.out(200, {'news': letter(s.p['id'] if s.p else 'home'), 'id': s.p['id'] if s.p else 'home', 'name': s.p['name'] if s.p else '', 'guest': bool(s.p), 'admin': s.boss, 'login': s.out_ and not s.boss, 'new': PEOPLE.new() if s.boss else 0, 'owner': OWNER, 'at': PUBLIC})
+        if u == '/me': return s.out(200, {'news': letter(s.p['id'] if s.p else 'home'), 'look': colours(s.dir), 'id': s.p['id'] if s.p else 'home', 'name': s.p['name'] if s.p else '', 'guest': bool(s.p), 'admin': s.boss, 'login': s.out_ and not s.boss, 'new': PEOPLE.new() if s.boss else 0, 'owner': OWNER, 'at': PUBLIC})
         if u in ('/admin', '/admin.html', '/admin.js', '/admin.css'):      # the dashboard: only for the admin, even the page itself
             if not s.boss: return s.out(404, b'Not here', 'text/plain')
             u = '/admin.html' if u == '/admin' else u

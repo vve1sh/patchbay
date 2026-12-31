@@ -22,6 +22,10 @@ try:
         time.sleep(.1)
     time.sleep(.5); ck('still there after a reload', var('bg') == mine and var('acc') == '#fb923c', [var('bg'), mine]); ck('and in your saved game', J('pb.ui.g.save().set.look') == {'b': '#7a2fb0', 'a': '#fb923c'}, J('pb.ui.g.save().set'))
     t.js('import("/js/ui/theme.js").then(m=>{window.TH=m});1'); time.sleep(.3); t.js('delete pb.ui.g.s.set.look;1'); ck('a new game starts with it', J('TH.look()') == {'b': '#7a2fb0', 'a': '#fb923c'}); t.js('pb.panel("set",1);1'); time.sleep(.5); pick('b', 'forest'); pick('a', '#eef3ec'); ck('and back to how it was', [var(v) for v in ('bg', 'menu', 'mut', 'acc', 'veil')] == ['#08150e', '#13241b', '#a6b8ac', '#eef3ec', '176 200 186'], [var(v) for v in ('bg', 'menu', 'mut', 'acc', 'veil')])
+    # from the very first picture: your own colours, or dark without one
+    t.js('pb.desk&&import("/js/ui/theme.js").then(m=>m.wear({b:"ocean",a:"#38bdf8"}));1'); time.sleep(.4); t.js('pb.save.remember?.(1);1'); time.sleep(.4); mine = var('bg'); t.cmd('Page.enable')
+    t.cmd('Page.addScriptToEvaluateOnNewDocument', source='window.SEEN=[];const tick=()=>{const v=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();if(document.body&&SEEN.at(-1)!==v)SEEN.push(v);requestAnimationFrame(tick)};requestAnimationFrame(tick);const F0=fetch;window.fetch=(u,o)=>u==="me"?new Promise(r=>setTimeout(()=>r(F0(u,o)),1200)):F0(u,o)'); t.go(URL, 4); ck('your colours from the first moment, not green first', J('SEEN') == [mine], [J('SEEN'), mine])
+    t.js('localStorage.removeItem("patchbay-dress");localStorage.removeItem("patchbay-look");1'); t.go(URL, 4); ck('a device that does not know them: dark, then yours', J('SEEN') == ['#070908', mine], [J('SEEN'), mine])
     L = [l for l in t.log if 'Failed' not in l and 'AudioContext' not in l]; ck('no errors', not L, L[:3])
 finally: t.end()
 print('all good' if not bad else f'{bad} wrong')
