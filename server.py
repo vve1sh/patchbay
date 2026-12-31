@@ -48,9 +48,9 @@ def keep(n, r, d=DATA, days=DAYS):                                 # whole or no
             for x in old[:-days]: os.remove(os.path.join(d, x))
     with open(f + '.new', 'w', encoding='utf-8') as h: json.dump(r, h, separators=(',', ':')); h.flush(); os.fsync(h.fileno())
     os.replace(f + '.new', f)
-def colours(d):                                                            # the background and accent of the newest saved game, for a device that doesn't know them yet
+def colours(d):                                                            # the background, accent and art style of the newest saved game, for a device that doesn't know them yet
     r = max((x for x in (read(n, d) for n in range(1, 5)) if x), key=lambda x: x.get('at') or 0, default=None); st = r['game'].get('set') if r else None; l = st.get('look') if isinstance(st, dict) else None
-    return {k: v for k in 'ba' if isinstance(v := l.get(k), str) and len(v) < 12} if isinstance(l, dict) else None
+    return {k: v for k in 'bas' if isinstance(v := l.get(k), str) and len(v) < 12} if isinstance(l, dict) else None
 
 def letter(who, read=False):                                              # a message for one player, shown once: data/news/<player>.json with {"t": title, "d": text, "l": [[icon, title, text], ...]}
     f = os.path.join(DATA, 'news', re.sub(r'\W', '', who) + '.json')

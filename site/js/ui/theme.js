@@ -2,6 +2,7 @@
 // Each shade is written down as it is on the forest green desk. For another background it keeps its lightness and only changes its hue and how colourful it is, so what was easy to read stays easy to read.
 import { ui, $ } from './dom.js';
 import { me } from './me.js';
+import { STYLES, art, repaint } from './art.js';
 
 // name: the shade in forest green. The first ones are css variables with the whole colour, the ones in SEE hold only the three numbers, for see-through layers
 const SHADE = { bg: '#08150e', glow: '#112c1d', txt: '#eef3ee', head: '#dbe5dd', mut: '#a6b8ac', dim: '#849a8d', menu: '#13241b', panetop: '#12221a', low: '#0c1a12', far: '#0f1e16', well: '#0b1711', bright: '#f9fbf8', name: '#f5f8f4', tip: '#15271d', edge: '#1f3528', row: '#e3ebe4', marks: '#b4c4b9', term: '#cfe8d6', black: '#030805', level: '#9cb0a3' };
@@ -15,22 +16,24 @@ export function hexOf(L, C, H) { for (;; C *= .92) { const A = C * Math.cos(H * 
 const isHex = v => /^#[0-9a-f]{6}$/i.test(v || '');
 // a colour of your own: its hue, how colourful it is, and a little of how light it is. It always stays dark
 const mood = b => { const q = BACK.find(x => x[0] === b); if (q) return q.slice(2); if (!isHex(b)) return []; const [L, C, H] = lch(b); return [H, Math.min(1.7, C / .09), Math.max(-.075, Math.min(.05, (L - .4) * .14))]; };
-const tint = (hex, [H, k, d = 0]) => { if (H == null) return hex; const [L, C] = lch(hex), dark = L < .5; return hexOf(Math.max(0, dark ? L + d * Math.min(1, L / .16) : L), C * (dark ? k : Math.min(k, 1)), H); };
+const tint = (hex, [H, k = 1, d = 0]) => { if (H == null && k === 1 && !d) return hex; const [L, C, own] = lch(hex); H ??= own; const dark = L < .5; return hexOf(Math.max(0, dark ? L + d * Math.min(1, L / .16) : L), C * (dark ? k : Math.min(k, 1)), H); };
 // light enough to see on a dark desk, and to carry dark letters
 const lift = a => { if (!isHex(a)) return ACCENT[0][0]; const [L, C, H] = lch(a); return L < .72 ? hexOf(.72, C, H) : a; };
-export const shades = (b, a) => { const m = mood(b), T = {}; for (const k in SHADE) T[k] = tint(SHADE[k], m); for (const k in SEE) T[k] = tint(SEE[k], m); T.acc = lift(a); return T; };
+// some styles are a bit lighter and more colourful than the original
+const LIFT = { toon: [1.6, .05], brick: [1.3, .035], pixel: [1.12, 0] };
+export const shades = (b, a, s) => { const m = [...mood(b)], q = LIFT[s]; if (q) { m[1] = (m[1] ?? 1) * q[0]; m[2] = Math.min(.052, (m[2] || 0) + q[1]); } const T = {}; for (const k in SHADE) T[k] = tint(SHADE[k], m); for (const k in SEE) T[k] = tint(SEE[k], m); T.acc = lift(a); return T; };
 
 // the dot you press: the background itself would be too dark to tell one from another
 export const dot = b => { const [H = 155, k = 1, d = 0] = mood(b); return { glow: hexOf(.47 + d * 3.4, .085 * k, H), bg: hexOf(.27 + d * 2.6, .055 * k, H) }; };
 
-export const tone = shades(); let is = '';
+export const tone = shades(), onArt = []; let is = '';                         // onArt: who has to draw everything again in another style
 export const see = (k, a) => `rgba(${rgb(tone[k]).join()},${a})`;
 const KEY = 'patchbay-look', local = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
-export const look = () => { const l = ui.g?.s.set.look || local() || me.look || {}; return { b: isHex(l.b) || BACK.some(x => x[0] === l.b) ? l.b : 'forest', a: isHex(l.a) ? l.a : ACCENT[0][0] }; };
+export const look = () => { const l = ui.g?.s.set.look || local() || me.look || {}; return { b: isHex(l.b) || BACK.some(x => x[0] === l.b) ? l.b : 'forest', a: isHex(l.a) ? l.a : ACCENT[0][0], s: STYLES.some(x => x[0] === l.s) ? l.s : 'flat' }; };
 export function dress(l = look()) {
-  const id = l.b + l.a; if (id === is) return false; if (!ui.g && !local() && !me.look) return false;      // nobody knows yet: first.js keeps it dark until the game is there
-  is = id; Object.assign(tone, shades(l.b, l.a)); const r = document.documentElement.style; for (const k in SHADE) r.setProperty('--' + k, tone[k]); for (const k in SEE) r.setProperty('--' + k, rgb(tone[k]).join(' ')); r.setProperty('--acc', tone.acc); r.setProperty('--glim', rgb(tone.acc).join(' ')); $('meta[name=theme-color]')?.setAttribute('content', tone.bg);
-  try { const c = {}; for (const k of r) if (k.startsWith('--')) c[k] = r.getPropertyValue(k).trim(); localStorage.setItem('patchbay-dress', JSON.stringify(c)); if (ui.g?.s.set.look) localStorage.setItem(KEY, JSON.stringify(l)); } catch { } return true;
+  const id = l.b + l.a + l.s; if (id === is) return false; if (!ui.g && !local() && !me.look) return false;      // nobody knows yet: first.js keeps it dark until the game is there
+  is = id; Object.assign(tone, shades(l.b, l.a, l.s)); const r = document.documentElement.style, was = art.s; art.s = l.s; document.documentElement.dataset.art = l.s; for (const k in SHADE) r.setProperty('--' + k, tone[k]); for (const k in SEE) r.setProperty('--' + k, rgb(tone[k]).join(' ')); r.setProperty('--acc', tone.acc); r.setProperty('--glim', rgb(tone.acc).join(' ')); $('meta[name=theme-color]')?.setAttribute('content', tone.bg);
+  try { const c = { art: l.s }; for (const k of r) if (k.startsWith('--')) c[k] = r.getPropertyValue(k).trim(); localStorage.setItem('patchbay-dress', JSON.stringify(c)); if (ui.g?.s.set.look) localStorage.setItem(KEY, JSON.stringify(l)); } catch { } if (was !== l.s) { repaint(); for (const f of onArt) f(); } return true;
 }
 // it's in your saved game, so your other devices get it too, and on this device, so a new game starts with it
 export function wear(l) { l = { ...look(), ...l }; if (ui.g) ui.g.s.set.look = l; try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { } return dress(l); }

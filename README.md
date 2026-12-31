@@ -87,6 +87,13 @@ The server decides who's outside by the address and by the headers a tunnel or p
 
 ## New in 0.4
 
+**0.4.6:** pick an art style.
+
+- **Four ways to draw the same desk.** Original, 8-bit, cartoon or bricks, at the top of Settings. Modules, cables, icons, letters and the desk itself all change.
+- **They go with every colour.** Pick any background and accent on top, and it stays easy to read.
+- **It's in your saved game,** so your other devices look the same.
+- **The 8-bit letters are our own,** drawn for this. No downloads, no other game's artwork.
+
 **0.4.5:** better tunnels, and a flash on the Range.
 
 - **Junctions.** Press a tunnel where you want one, or let go of a cable on it. More cables go in and out there, and dragged away it gets a branch.
@@ -166,6 +173,7 @@ Plain JavaScript and plain Python. No framework, no build step, no packages.
 | `site/js/m/*.js` | The modules themselves. `content.js`: everything you can buy or find out. `awards.js`: awards and next steps. `rules.js`: what it all does |
 | `site/js/ui/*.js` | The screen. Modules close by are real elements, far away they're painted on a canvas. Cables are always painted |
 | `site/js/ui/ways.js` | Which way a cable goes. It lists the sensible ways, joins cables into streams, and takes the cheapest one. `stream.js`: what's in a stream |
+| `site/js/ui/art.js`, `site/art.css` | The art styles. `make_font.py` draws the 8-bit letters |
 | `site/js/ui/theme.js` | Your colours: every shade follows from one background and one accent |
 | `site/js/ui/link.js` | Is the server there, and does it keep your game? |
 | `site/js/weigh.js` | Tries every upgrade on a copy of the game, in a worker of its own |
@@ -190,6 +198,6 @@ What's in this repository was made for Patchbay: the code, the texts, the number
 
 It's a hobby: free, no adverts, no donations. **Are you from EnigmaDev Studios, and is there something here you'd rather not see?** Open an issue and it gets sorted out.
 
-Icons: Material Design Icons by Pictogrammers (Apache 2.0). Letters: Figtree and Bricolage Grotesque (OFL). The licences are in `site/f/`.
+Icons: Material Design Icons by Pictogrammers (Apache 2.0). Letters: Figtree and Bricolage Grotesque (OFL), and Patchbay Pixel, our own. The licences are in `site/f/`.
 
 Made at home, together with Claude. Found something broken, or got an idea? Open an issue.
