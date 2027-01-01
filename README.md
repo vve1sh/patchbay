@@ -87,9 +87,17 @@ The server decides who's outside by the address and by the headers a tunnel or p
 
 ## New in 0.4
 
+**0.4.6.1:** the art styles, refined.
+
+- **8-bit:** every icon is drawn on an even grid and shown pixel for pixel. Plugs are drawn by hand, and an empty one is hollow. Charts, sliders and research lines go in steps too.
+- **Cartoon:** calmer. No more dots behind the words, two flat tones, lines that aren't quite straight, and a desk of dots.
+- **Modules keep their own colour** in both, also the red and orange ones, which looked grey.
+- **Original:** what floats over the desk no longer lets modules shine through, and every header has a hint of its own colour.
+- **Bricks is gone.** Did you use it? You're back on Original.
+
 **0.4.6:** pick an art style.
 
-- **Four ways to draw the same desk.** Original, 8-bit, cartoon or bricks, at the top of Settings. Modules, cables, icons, letters and the desk itself all change.
+- **More ways to draw the same desk.** Original, 8-bit or cartoon, at the top of Settings. Modules, cables, icons, letters and the desk itself all change.
 - **They go with every colour.** Pick any background and accent on top, and it stays easy to read.
 - **It's in your saved game,** so your other devices look the same.
 - **The 8-bit letters are our own,** drawn for this. No downloads, no other game's artwork.

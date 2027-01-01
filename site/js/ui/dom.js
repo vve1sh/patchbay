@@ -1,6 +1,6 @@
 // Small helpers for the page: elements, icons, tips, menus, messages, questions.
 import { ICON } from '../icons.js';
-import { px } from './art.js';
+import { px, plugs, hollow } from './art.js';
 export const ui = { g: null, buy: 1, tab: 'desk', ev: {}, fx: 2 };                       // what the whole page shares
 export const on = (e, f) => { (ui.ev[e] ??= []).push(f); }, emit = (e, ...a) => { for (const f of ui.ev[e] || []) f(...a); };
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -23,7 +23,7 @@ export const SHAPE = {
   t: 'M5.2 4.1c0-1 1.1-1.7 2-1.2l9.3 5.9c.9.5.9 1.9 0 2.4l-9.3 5.9c-.9.5-2-.2-2-1.2Z', v: 'M8.8 3.1c.7-.7 1.7-.7 2.4 0l5.7 5.7c.7.7.7 1.7 0 2.4l-5.7 5.7c-.7.7-1.7.7-2.4 0l-5.7-5.7c-.7-.7-.7-1.7 0-2.4Z',
   p: 'M10 2.4l2.1 5.1 5.5.4-4.2 3.6 1.3 5.4L10 14l-4.7 2.9 1.3-5.4-4.2-3.6 5.5-.4Z', d: 'M10 2.6l6.4 3.7v7.4L10 17.4l-6.4-3.7V6.3Z',
 };
-export const plugSvg = s => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${px(SHAPE[s] || SHAPE.o, 20)}"/></svg>`;
+export const plugSvg = s => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${px(SHAPE[s] || SHAPE.o, 20)}"/>${hollow(SHAPE[s] || SHAPE.o) ? `<path class="in" d="${hollow(SHAPE[s] || SHAPE.o)}"/>` : ''}</svg>`; plugs(SHAPE);
 
 // ---- messages in the corner ----
 export function toast({ i = 'informationOutline', t, d = '', c = 'var(--acc)', go, ms = 5200 }) {

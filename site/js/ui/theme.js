@@ -20,7 +20,7 @@ const tint = (hex, [H, k = 1, d = 0]) => { if (H == null && k === 1 && !d) retur
 // light enough to see on a dark desk, and to carry dark letters
 const lift = a => { if (!isHex(a)) return ACCENT[0][0]; const [L, C, H] = lch(a); return L < .72 ? hexOf(.72, C, H) : a; };
 // some styles are a bit lighter and more colourful than the original
-const LIFT = { toon: [1.6, .05], brick: [1.3, .035], pixel: [1.12, 0] };
+const LIFT = { toon: [1.6, .05], pixel: [1.12, 0] };
 export const shades = (b, a, s) => { const m = [...mood(b)], q = LIFT[s]; if (q) { m[1] = (m[1] ?? 1) * q[0]; m[2] = Math.min(.052, (m[2] || 0) + q[1]); } const T = {}; for (const k in SHADE) T[k] = tint(SHADE[k], m); for (const k in SEE) T[k] = tint(SEE[k], m); T.acc = lift(a); return T; };
 
 // the dot you press: the background itself would be too dark to tell one from another
@@ -36,5 +36,5 @@ export function dress(l = look()) {
   try { const c = { art: l.s }; for (const k of r) if (k.startsWith('--')) c[k] = r.getPropertyValue(k).trim(); localStorage.setItem('patchbay-dress', JSON.stringify(c)); if (ui.g?.s.set.look) localStorage.setItem(KEY, JSON.stringify(l)); } catch { } if (was !== l.s) { repaint(); for (const f of onArt) f(); } return true;
 }
 // it's in your saved game, so your other devices get it too, and on this device, so a new game starts with it
-export function wear(l) { l = { ...look(), ...l }; if (ui.g) ui.g.s.set.look = l; try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { } return dress(l); }
+export function wear(l) { l = { ...look(), ...l }; if (ui.g) ui.g.s.set.look = l; try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { } return dress(look()); }
 dress();

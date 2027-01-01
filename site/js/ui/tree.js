@@ -1,4 +1,6 @@
 // Research: nine branches side by side, growing from left to right. And the three skill trees.
+import { pen } from './art.js';
+import { onArt } from './theme.js';
 import { RS, SK, BRANCH } from '../content.js';
 import { MOD, CATS } from '../engine.js';
 import { T } from '../data.js';
@@ -24,18 +26,20 @@ function place() {
   }
   return [pos, Math.max(...Object.values(pos).map(p => p.x)) + NW + 30, y];
 }
+const wire = (a, p) => { const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = p.x, y2 = p.y + NH / 2, m = x2 - 23; return y1 !== y2 && pen()?.stair ? `M${x1} ${y1}H${m}V${y2}H${x2}` : y1 === y2 ? `M${x1} ${y1}H${x2}` : `M${x1} ${y1}H${m - 9}Q${m} ${y1} ${m} ${y1 + 9 * Math.sign(y2 - y1)}V${y2 - 9 * Math.sign(y2 - y1)}Q${m} ${y2} ${m + 9} ${y2}H${x2}`; };
 function make() {
   const [pos, w, h] = place(); nodes = {}; size = { w, h }; map.style.width = w + 'px'; map.style.height = h + 'px'; lines.setAttribute('viewBox', `0 0 ${w} ${h}`); lines.setAttribute('width', w); lines.setAttribute('height', h); $$('.band,.rn', map).forEach(n => n.remove());
   for (const q of bands) { const [n, c] = BRANCH[q.b], e = el(`<div class="band" style="top:${q.y}px;height:${q.h}px;--c:${c}"><h3>${n}<small></small></h3></div>`); map.prepend(e); q.e = e; q.n = $('small', e); }
   let P = ''; for (const r of Object.values(RS)) {
     const p = pos[r.id], c = BRANCH[r.b][1], e = el(`<button class="rn" data-r="${r.id}" style="left:${p.x}px;top:${p.y}px;--c:${c}"><i class="fill"></i><span class="ri">${ico(r.i)}</span><span class="rt"><b>${esc(r.n)}</b><small></small></span></button>`); map.append(e); nodes[r.id] = { r, e, p, s: $('small', e), f: $('.fill', e), b: $('b', e) };
-    for (const n of r.need) if (RS[n].b === r.b) { const a = pos[n], x1 = a.x + NW, y1 = a.y + NH / 2, x2 = p.x, y2 = p.y + NH / 2, m = x2 - 23; P += `<path data-l="${n}>${r.id}" style="--c:${c}" d="${y1 === y2 ? `M${x1} ${y1}H${x2}` : `M${x1} ${y1}H${m - 9}Q${m} ${y1} ${m} ${y1 + 9 * Math.sign(y2 - y1)}V${y2 - 9 * Math.sign(y2 - y1)}Q${m} ${y2} ${m + 9} ${y2}H${x2}`}"/>`; }
+    for (const n of r.need) if (RS[n].b === r.b) { const a = pos[n]; P += `<path data-l="${n}>${r.id}" style="--c:${c}" d="${wire(a, p)}"/>`; }
   }
   lines.innerHTML = P; for (const p of $$('path', lines)) { const [a, b] = p.dataset.l.split('>'); (nodes[b].in ??= []).push([a, p]); }
   map.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.rn')) choose(e.target.closest('.rn').dataset.r); });
 }
 // how much you may see: what you know, what you can learn, and one step further. The rest is only a shape
 const state = (g, r) => { const l = g.s.rs[r.id] || 0; if (l >= r.max) return 'done'; if (rules.rsOpen(g, r)) return l ? 'some' : 'open'; if (r.need.some(n => g.s.rs[n]) || r.need.every(n => rules.rsOpen(g, RS[n]))) return 'near'; return 'far'; };
+onArt.push(() => { if (nodes) for (const p of $$('path', lines)) { const [a, b] = p.dataset.l.split('>'); p.setAttribute('d', wire(nodes[a].p, nodes[b].p)); } });
 export function upd() {
   if (ui.tab !== 'tree') return; if (!nodes) make(); const g = ui.g; for (const q of bands) { const k = q.L.filter(r => g.s.rs[r.id]).length; put(q.n, `${k} of ${q.L.length}`); cls(q.e, 'full', k === q.L.length); }
   for (const { r, e, s, f, b, in: I } of Object.values(nodes)) { const st = state(g, r), l = g.s.rs[r.id] || 0, c = rules.rsCost(g, r), can = (st === 'open' || st === 'some') && g.have(r.cur) >= c; if (e._st !== st) { e._st = st; e.className = 'rn ' + st + (sel === r.id ? ' sel' : ''); e._ccan = null; } cls(e, 'can', can); put(b, st === 'far' ? '· · ·' : r.n); putH(s, st === 'done' ? (r.max > 1 ? `Level ${l}` : 'Known') : st === 'far' ? '' : price(r.cur, c) + (r.max > 1 ? `<em>${l}/${r.max}</em>` : '')); css(f, 'transform', `scaleX(${st === 'open' || st === 'some' ? Math.min(1, g.have(r.cur) / c).toFixed(3) : 0})`); for (const [a, p] of I || []) { cls(p, 'on', g.s.rs[a] && l); cls(p, 'half', g.s.rs[a] && !l); } }
