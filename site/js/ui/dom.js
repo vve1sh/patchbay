@@ -27,16 +27,17 @@ export const plugSvg = s => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d
 
 // ---- messages in the corner ----
 export function toast({ i = 'informationOutline', t, d = '', c = 'var(--acc)', go, ms = 5200 }) {
-  const box = $('#toasts'); for (let q; (q = box.querySelectorAll('.toast:not(.news)')).length > 3;) q[0].remove();
+  const box = $('#toasts'); for (let q; (q = box.querySelectorAll('.toast')).length > 3;) q[0].remove();
   const n = el(`<button class="toast" style="--c:${c}"><span class="ti">${ico(i)}</span><span><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></button>`);
   const off = () => { if (n._x) return; n._x = 1; n.classList.add('bye'); setTimeout(() => n.remove(), 260); };
   n.onclick = () => { go?.(); off(); }; box.append(n); setTimeout(off, ms); return off;
 }
 
-// a message with a list in it. It stays until it's been read
+// a message with a list in it, in the middle, with the game softly out of focus behind it. It counts as read with the button only: Escape puts it away until the next time
 export function letter({ t, d = '', l = [] }, done) {
-  const n = el(`<div class="toast news" role="dialog" aria-label="${esc(t)}"><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}<ul class="scroll">${l.map(([i, a, b]) => `<li><span class="ti">${ico(i)}</span><span><b>${esc(a)}</b><small>${esc(b)}</small></span></li>`).join('')}</ul><button class="b go">Got it</button></div>`);
-  $('button', n).onclick = () => { n.classList.add('bye'); setTimeout(() => n.remove(), 260); done?.(); }; $('#toasts').prepend(n);
+  const n = el(`<div class="ask letter"><div class="box news" role="dialog" aria-modal="true" aria-label="${esc(t)}" tabindex="-1"><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}<ul class="scroll">${l.map(([i, a, b]) => `<li><span class="ti">${ico(i)}</span><span><b>${esc(a)}</b><small>${esc(b)}</small></span></li>`).join('')}</ul><button class="b go">Got it</button></div></div>`);
+  const key = e => { if (e.key === 'Escape') off(); }, off = () => { removeEventListener('keydown', key, true); n.classList.add('bye'); setTimeout(() => n.remove(), 200); };
+  $('button', n).onclick = () => { off(); done?.(); }; addEventListener('keydown', key, true); document.body.append(n); $('.box', n).focus({ preventScroll: true });
 }
 
 // ---- tips: anything with data-tip (plain words) or data-tt (looked up when needed) ----

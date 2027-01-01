@@ -87,6 +87,8 @@ The server decides who's outside by the address and by the headers a tunnel or p
 
 ## New in 0.4
 
+**0.4.6.2:** the what's new message opens in the middle of the screen, with the game slightly blurred behind it. Escape puts it away until next time, "Got it" for good.
+
 **0.4.6.1:** the art styles, refined.
 
 - **8-bit:** every icon is drawn on an even grid and shown pixel for pixel. Plugs are drawn by hand, and an empty one is hollow. Charts, sliders and research lines go in steps too.

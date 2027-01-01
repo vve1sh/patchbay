@@ -49,9 +49,10 @@ function beat() {
   if (dt > 20) { const add = rules.away(g, dt); if (add > 1) toast({ i: 'weatherNight', t: 'Welcome back', d: `${span(dt)} away: ${span(add)} of night shift saved up.`, c: '#a5b4fc' }); g.advance(.05); return; } g.advance(Math.min(dt, 20)); if (g.ev.length) news(); { const c = g.s.cnt.ups || 0; sound.desk(c - (upsWas ?? c), desk.stirring(), Math.min(1, desk.pan.v.z)); upsWas = c; } if (t - liveT > 2000) { liveT = t; save.live(hud.flowNow.money * (g.k.time || 1) * g.haste); } if (t - homeT > 60000) { homeT = t; save.home(); }
 }
 try { const w = new Worker(new URL('../tick.js', import.meta.url)); w.onmessage = beat; } catch { setInterval(beat, 50); }
-let ft = performance.now(), tx = 0, fr = 0, frT = 0;
+let still = '', ft = performance.now(), tx = 0, fr = 0, frT = 0;
 function frame(t) { counted();
-  requestAnimationFrame(frame); const dt = Math.min(.1, (t - ft) / 1000); ft = t; const g = ui.g; if (!g || document.hidden) return; fr++; if ((frT += dt) > 2) { const was = ui.rate; ui.rate = Math.round(fr / frT); fr = 0; frT = 0; if (Math.abs((was || 0) - ui.rate) > 20) ui.skip = ui.fx === 1 ? 3 : ui.rate > 100 ? 2 : 1; }
+  requestAnimationFrame(frame); const dt = Math.min(.1, (t - ft) / 1000); ft = t; const g = ui.g; if (!g || document.hidden) return; const Z = $('.letter') ? innerWidth + 'x' + innerHeight : ''; if (Z && Z === still) return; still = Z;        // a blurred picture that moves is eight times the work in Firefox: it stands still behind a message, the game itself goes on
+  fr++; if ((frT += dt) > 2) { const was = ui.rate; ui.rate = Math.round(fr / frT); fr = 0; frT = 0; if (Math.abs((was || 0) - ui.rate) > 20) ui.skip = ui.fx === 1 ? 3 : ui.rate > 100 ? 2 : 1; }
   hud.numbers(dt); if (ui.tab === 'desk') { desk.frame(t / 1000, dt); if ((tx += dt) > .14) { tx = 0; desk.texts(); } } else if (ui.tab === 'tree') tree.pan.tick(dt); hud.wander(ui.paused ? 0 : dt); if ((slowT += dt) > .25) { slowT = 0; hud.slow(); tickPanel(); tray.upd(); if (ui.tab === 'tree') tree.upd(); else if (ui.tab === 'skill') tree.skills(); } if ((keepT += dt) > 10) { keepT = 0; remember(); }
 }
 const remember = n => { const g = ui.g; if (!g) return; const v = desk.pan.v; g.s.view = [Math.round(v.x), Math.round(v.y), +v.z.toFixed(4)]; save.spot(g.s.view); const s = g.s.seen ??= {}; for (const n of g.N.values()) for (const p of n.I) for (const k of p.live?.marks || []) s[k] = 1; save.keep(n); };
